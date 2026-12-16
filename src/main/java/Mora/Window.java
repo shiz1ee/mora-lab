@@ -27,13 +27,13 @@ public class Window {
     private static Scene currentScene;
 
     private Window() {
-        this.width = 1920;
-        this.height = 1080;
-        this.title = "Mario";
-        r = 1;
-        g = 1;
-        b = 1;
-        a = 1;
+        this.width = 1280;
+        this.height = 720;
+        this.title = "MORA LAB";
+        r = 0.035f;
+        g = 0.045f;
+        b = 0.065f;
+        a = 1.0f;
 
     }
 
@@ -90,7 +90,10 @@ public class Window {
         glfwDefaultWindowHints();
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
-        glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
+        glfwWindowHint(GLFW_MAXIMIZED, GLFW_FALSE);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+        glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
         //creating the window
         glfwWindow = glfwCreateWindow(this.width, this.height, this.title, NULL, NULL);
@@ -120,32 +123,61 @@ public class Window {
         // bindings available for use.
         GL.createCapabilities(); //IMPORTANT
 
+        glfwSetFramebufferSizeCallback(
+                glfwWindow,
+                (window, width, height) -> {
+                    glViewport(0, 0, width, height);
+                }
+        );
+
+        try (MemoryStack stack = stackPush()) {
+            IntBuffer framebufferWidth = stack.mallocInt(1);
+            IntBuffer framebufferHeight = stack.mallocInt(1);
+
+            glfwGetFramebufferSize(
+                    glfwWindow,
+                    framebufferWidth,
+                    framebufferHeight
+            );
+
+            glViewport(
+                    0,
+                    0,
+                    framebufferWidth.get(0),
+                    framebufferHeight.get(0)
+            );
+        }
+
+        System.out.println("OpenGl: " + glGetString(GL_VERSION));
+        System.out.println("Renderer: " + glGetString(GL_RENDERER));
+
         Window.changeScene(0);
     }
 
     public void loop() {
 
-        float beginTime = Time.getTime();
-        float endTime = Time.getTime();
-        float dt = -1.0f;
+        double previousTime = Time.getTime();
 
         while (!glfwWindowShouldClose(glfwWindow)) {
-            //pull events
+            double currentTime  = Time.getTime();
+
+            float dt = (float) Math.min(
+                    currentTime - previousTime,
+                    0.1
+            );
+
+            previousTime = currentTime;
+
             glfwPollEvents();
 
             glClearColor(r, g, b, a);
             glClear(GL_COLOR_BUFFER_BIT);
 
-            if (dt >= 0) {
-                currentScene.update(dt);
-            }
+            currentScene.update(dt);
 
             glfwSwapBuffers(glfwWindow);
 
-            endTime = Time.getTime();
-            dt = endTime - beginTime;
-            beginTime = endTime;
-            //to detect lag spikes
+            MouseListener.endFrame();
         }
 
     }

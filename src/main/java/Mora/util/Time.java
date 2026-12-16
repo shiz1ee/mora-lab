@@ -1,9 +1,12 @@
 package Mora.util;
 
-public class Time {
-    public static float timeStarted = System.nanoTime();
+public final class Time {
+    private static final long START_TIME = System.nanoTime();
 
-    public static float getTime() {
-        return (float)((System.nanoTime() - timeStarted) * 1E-9);
+    private Time() {
+    }
+
+    public static double getTime() {
+        return (System.nanoTime() - START_TIME) * 1E-9;
     }
 }

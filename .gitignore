@@ -45,3 +45,7 @@ bin/
 /.idea/gradle.xml
 /.idea/misc.xml
 /.idea/vcs.xml
+
+# JVM crash reports
+hs_err_pid*.log
+replay_pid*.log
