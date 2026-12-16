@@ -9,31 +9,7 @@ import java.nio.IntBuffer;
 import static org.lwjgl.opengl.GL20.*;
 import static org.lwjgl.opengl.GL30.*;
 
-public class LevelEditorScene extends Scene {
-
-
-    private String vertexShaderSrc = "#version 330 core \n" +
-            "layout (location=0) in vec3 aPos;\n" +
-            "layout (location=1) in vec4 aColor;\n" +
-            "\n" +
-            "out vec4 fColor;\n" +
-            "\n" +
-            "void main() {\n" +
-            "    fColor = aColor;\n" +
-            "    gl_Position = vec4(aPos, 1.0);\n" +
-            "}";
-
-    private String fragmentShaderSrc = "#version 330 core \n" +
-            "in vec4 fColor;\n" +
-            "\n" +
-            "out vec4 color;\n" +
-            "\n" +
-            "void main() {\n" +
-            "\n" +
-            "    color = fColor;\n" +
-            "}";
-
-    private int vertexID, fragmentID, shaderProgram;
+public class RenderTestScene extends Scene {
 
     private float[] vertexArray = {
             // position               // color
@@ -58,14 +34,14 @@ public class LevelEditorScene extends Scene {
 
     private Shader defaultShader;
 
-    public LevelEditorScene() {
+    public RenderTestScene() {
 
     }
 
     @Override
     public void init() {
 
-        defaultShader = new Shader("assets/shaders/default.glsl");
+        defaultShader = new Shader("/shaders/default.glsl");
         defaultShader.compile();
 
         //generate VAO, VBO, and EBO buffer objects, and send it to gpu
@@ -99,26 +75,40 @@ public class LevelEditorScene extends Scene {
 
         glVertexAttribPointer(1, colorSize, GL_FLOAT, false, vertexSizeBytes, positionSize * floatSizeBytes);
         glEnableVertexAttribArray(1);
+        glBindVertexArray(0);
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
     }
 
     @Override
     public void update(float dt) {
+    }
+
+    @Override
+    public void render() {
         defaultShader.use();
 
         glBindVertexArray(vaoID);
 
-        // enable the vertex attrib pointer
-        glEnableVertexAttribArray(0);
-        glEnableVertexAttribArray(1);
-
-        glDrawElements(GL_TRIANGLES, elementArray.length, GL_UNSIGNED_INT, 0);
-
-        //unbind everything
-        glDisableVertexAttribArray(0);
-        glDisableVertexAttribArray(1);
+        glDrawElements(
+                GL_TRIANGLES,
+                elementArray.length,
+                GL_UNSIGNED_INT,
+                0L
+        );
 
         glBindVertexArray(0);
 
         defaultShader.detach();
+    }
+
+    @Override
+    public void dispose() {
+        glDeleteVertexArrays(vaoID);
+        glDeleteBuffers(vboId);
+        glDeleteBuffers(eboID);
+
+        if (defaultShader != null) {
+            defaultShader.close();
+        }
     }
 }

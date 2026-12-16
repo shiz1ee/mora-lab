@@ -1,115 +1,149 @@
 package Mora.renderer;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Paths;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
-import static org.lwjgl.opengl.GL11.GL_FALSE;
 import static org.lwjgl.opengl.GL20.*;
 
-public class Shader {
+public class Shader implements AutoCloseable {
+    private int programID;
 
-    private int shaderProgramID;
-
-    private String vertexSource;
-    private String fragmentSource;
-    private String filepath;
+    private final String filepath;
+    private final String vertexSource;
+    private final String fragmentSource;
 
     public Shader(String filepath) {
         this.filepath = filepath;
-        try {
-            String source = new String(Files.readAllBytes(Paths.get(filepath)));
-            String[] split = source.split("(#type)( )+([a-zA-Z]+)");
 
-            //find the firest pattern after #type 'pattern'
-            int index = source.indexOf("#type") + 6;
-            int eol = source.indexOf("\n", index);
-            String firstPattern = source.substring(index, eol).trim();
+        StringBuilder vertex = new StringBuilder();
+        StringBuilder fragment = new StringBuilder();
+        StringBuilder current = null;
 
-            index = source.indexOf("#type", eol) + 6;
-            eol = source.indexOf("\n", index);
-            String secondPattern = source.substring(index, eol).trim();
-
-            if (firstPattern.equals("vertex")) {
-                vertexSource = split[1];
-            } else if (firstPattern.equals("fragment")) {
-                fragmentSource = split[1];
-            } else {
-                throw new IOException("Unexpected token '" + firstPattern + "' in '" + filepath + "'");
+        try (InputStream stream =
+                Shader.class.getResourceAsStream(filepath)) {
+            if (stream == null) {
+                throw new IOException("Shader not found: " + filepath );
             }
 
-            if (secondPattern.equals("vertex")) {
-                vertexSource = split[2];
-            } else if (secondPattern.equals("fragment")) {
-                fragmentSource = split[2];
-            } else {
-                throw new IOException("Unexpected token '" + secondPattern + "' in '" + filepath + "'");
+            String source = new String(
+                    stream.readAllBytes(),
+                    StandardCharsets.UTF_8
+            );
+
+            for (String line : source.split("\\R")) {
+                String trimmed = line.trim();
+
+                if (trimmed.equals("#type vertex")) {
+                    current = vertex;
+                } else if (trimmed.equals("#type fragment")) {
+                    current = fragment;
+                } else if (current != null) {
+                    current.append(line).append('\n');
+                }
             }
-        } catch(IOException e) {
-            e.printStackTrace();
-            assert false : "Error: could not open file for shader: '" + filepath +"'";
+        } catch (IOException e) {
+            throw new IllegalStateException(
+                    "Failed to load shader: " + filepath, e
+            );
         }
 
+        if (vertex.toString(). isBlank()
+            || fragment.toString().isBlank()) {
+            throw new IllegalStateException(
+                    "Missing shader sources: " + filepath
+            );
+        }
 
-        System.out.println(vertexSource);
-        System.out.println(fragmentSource);
+        vertexSource = vertex.toString();
+        fragmentSource = fragment.toString();
+    }
+
+    private int compileShader(int type, String source) {
+        int shader = glCreateShader(type);
+
+        glShaderSource(shader, source);
+        glCompileShader(shader);
+
+        if (glGetShaderi(shader, GL_COMPILE_STATUS) == 0) {
+            String log = glGetShaderInfoLog(shader);
+
+            glDeleteShader(shader);
+
+            throw new IllegalStateException(
+                    "Shader compilation failed: "
+                            + filepath + "\n" + log
+            );
+        }
+
+        return shader;
     }
 
     public void compile() {
-        int vertexID, fragmentID;
-        //compile and link the shaders
-        vertexID = glCreateShader(GL_VERTEX_SHADER);
-        // Pass the shader source code to the GPU
-        glShaderSource(vertexID, vertexSource);
-        glCompileShader(vertexID);
-
-        //check for errors in compilation
-        int success = glGetShaderi(vertexID, GL_COMPILE_STATUS);
-        if (success == GL_FALSE) {
-            int len = glGetShaderi(vertexID, GL_INFO_LOG_LENGTH);
-            System.out.println("ERROR: '"+ filepath +"'\n\tVertex shader compilation failed. ");
-            System.out.println(glGetShaderInfoLog(vertexID, len));
-            assert false : "";
+        if (programID != 0) {
+            throw new IllegalStateException(
+                    "Shader is already compiled"
+            );
         }
 
-        //compile and link the shaders
-        fragmentID = glCreateShader(GL_FRAGMENT_SHADER);
-        // Pass the shader source code to the GPU
-        glShaderSource(fragmentID, fragmentSource);
-        glCompileShader(fragmentID);
+        int vertex = 0;
+        int fragment = 0;
+        int program = 0;
 
-        //check for errors in compilation
-        success = glGetShaderi(fragmentID, GL_COMPILE_STATUS);
-        if (success == GL_FALSE) {
-            int len = glGetShaderi(fragmentID, GL_INFO_LOG_LENGTH);
-            System.out.println("ERROR: '"+ filepath +"'\n\tfragment shader compilation failed. ");
-            System.out.println(glGetShaderInfoLog(fragmentID, len));
-            assert false : "";
+        try {
+            vertex = compileShader(
+                    GL_VERTEX_SHADER, vertexSource
+            );
+
+            fragment = compileShader(
+                    GL_FRAGMENT_SHADER, fragmentSource
+            );
+
+            program = glCreateProgram();
+
+            glAttachShader(program, vertex);
+            glAttachShader(program, fragment);
+            glLinkProgram(program);
+
+            if (glGetProgrami(program, GL_LINK_STATUS) == 0) {
+                throw new IllegalStateException(
+                        "Shader linking failed: "
+                                + filepath + "\n"
+                                + glGetProgramInfoLog(program)
+                );
+            }
+
+            programID = program;
+        } finally {
+            if (vertex != 0) {
+                glDeleteShader(vertex);
+            }
+            if (fragment != 0) {
+                glDeleteShader(fragment);
+            }
+            if (programID == 0 && program != 0) {
+                glDeleteProgram(program);
+            }
         }
-
-        // lInk shaders and check for errors
-        shaderProgramID = glCreateProgram();
-        glAttachShader(shaderProgramID, vertexID);
-        glAttachShader(shaderProgramID, fragmentID);
-        glLinkProgram(shaderProgramID);
-        //errors
-        success = glGetProgrami(shaderProgramID, GL_LINK_STATUS);
-        if (success == GL_FALSE) {
-            int len = glGetProgrami(shaderProgramID, GL_INFO_LOG_LENGTH);
-            System.out.println("ERROR: '"+ filepath +"'\n\tLinkng shaders failed. ");
-            System.out.println(glGetProgramInfoLog(shaderProgramID, len));
-            assert false : "";
-        }
-
     }
-
     public void use() {
-        // binding shader program
-        glUseProgram(shaderProgramID);
+        glUseProgram(programID);
     }
 
     public void detach() {
         glUseProgram(0);
     }
 
+    public int getProgramId() {
+        return programID;
     }
+
+    @Override
+    public void close() {
+        if (programID != 0) {
+            glDeleteProgram(programID);
+            programID = 0;
+        }
+    }
+
+}

@@ -20,11 +20,9 @@ public class Window {
     private long glfwWindow;
 
     public float r, g, b, a;
-    private boolean fadeToBlack = false;
-
     private static Window window = null;
 
-    private static Scene currentScene;
+    private Scene currentScene;
 
     private Window() {
         this.width = 1280;
@@ -37,22 +35,6 @@ public class Window {
 
     }
 
-    public static void changeScene(int newScene) {
-        switch (newScene) {
-            case 0:
-                currentScene = new LevelEditorScene();
-                currentScene.init();
-                break;
-            case 1:
-                currentScene = new LevelScene();
-                currentScene.init();
-                break;
-            default:
-                assert false : "Unknown scene " + newScene + "";
-                break;
-        }
-    }
-
     public static Window get() {
 
         if (Window.window == null) {
@@ -63,18 +45,34 @@ public class Window {
     }
     //LWJGL getting started
     public void run() {
-        System.out.println("Hello LWJGL " + Version.getVersion() + "!");
+        System.out.println("Starting MORA LAB");
+        System.out.println("LWJGL: " + Version.getVersion());
 
-        init();
-        loop();
+        try {
+            init();
+            loop();
+        } finally {
+            if (currentScene != null) {
+                currentScene.dispose();
+            }
 
-        //free the memory
-        glfwFreeCallbacks(glfwWindow);
-        glfwDestroyWindow(glfwWindow);
+            if (glfwWindow != NULL) {
+                glfwFreeCallbacks(glfwWindow);
+                glfwDestroyWindow(glfwWindow);
+            }
 
-        //terminate GLFW and free the error callback
-        glfwTerminate();
-        glfwSetErrorCallback(null).free();
+            glfwTerminate();
+
+            GLFWErrorCallback callback =
+                    glfwSetErrorCallback(null);
+
+            if (callback != null) {
+                callback.free();
+            }
+
+            System.out.println("MORA LAB Closed.");
+        }
+
 
     }
 
@@ -151,7 +149,8 @@ public class Window {
         System.out.println("OpenGl: " + glGetString(GL_VERSION));
         System.out.println("Renderer: " + glGetString(GL_RENDERER));
 
-        Window.changeScene(0);
+        currentScene = new RenderTestScene();
+        currentScene.init();
     }
 
     public void loop() {
@@ -174,6 +173,7 @@ public class Window {
             glClear(GL_COLOR_BUFFER_BIT);
 
             currentScene.update(dt);
+            currentScene.render();
 
             glfwSwapBuffers(glfwWindow);
 
