@@ -128,6 +128,14 @@ public class Window {
                 }
         );
 
+        glfwSetWindowSizeCallback(
+                glfwWindow,
+                (handle, newWidth, newHeight) -> {
+                    this.width = newWidth;
+                    this.height = newHeight;
+                }
+        );
+
         try (MemoryStack stack = stackPush()) {
             IntBuffer framebufferWidth = stack.mallocInt(1);
             IntBuffer framebufferHeight = stack.mallocInt(1);
@@ -144,6 +152,18 @@ public class Window {
                     framebufferWidth.get(0),
                     framebufferHeight.get(0)
             );
+
+            IntBuffer windowWidth = stack.mallocInt(1);
+            IntBuffer windowHeight = stack.mallocInt(1);
+
+            glfwGetWindowSize(
+                    glfwWindow,
+                    windowWidth,
+                    windowHeight
+            );
+
+            this.width = windowWidth.get(0);
+            this.height = windowHeight.get(0);
         }
 
         System.out.println("OpenGl: " + glGetString(GL_VERSION));
@@ -180,5 +200,13 @@ public class Window {
             MouseListener.endFrame();
         }
 
+    }
+
+    public int getWidth() {
+        return Math.max(width, 1);
+    }
+
+    public int getHeight() {
+        return Math.max(height, 1);
     }
 }

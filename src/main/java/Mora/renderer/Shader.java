@@ -13,17 +13,20 @@ public class Shader implements AutoCloseable {
     private final String vertexSource;
     private final String fragmentSource;
 
-    public Shader(String filepath) {
-        this.filepath = filepath;
+    public Shader(String vertexPath, String fragmentPath) {
+        this.filepath = vertexPath + " | " + fragmentPath;
 
-        StringBuilder vertex = new StringBuilder();
-        StringBuilder fragment = new StringBuilder();
-        StringBuilder current = null;
+        this.vertexSource = loadSource(vertexPath);
+        this.fragmentSource = loadSource(fragmentPath);
+    }
 
+    private String loadSource(String path) {
         try (InputStream stream =
-                Shader.class.getResourceAsStream(filepath)) {
+                    Shader.class.getResourceAsStream(path)) {
             if (stream == null) {
-                throw new IOException("Shader not found: " + filepath );
+                throw new IOException(
+                        "Shader not found: " + path
+                );
             }
 
             String source = new String(
@@ -31,33 +34,20 @@ public class Shader implements AutoCloseable {
                     StandardCharsets.UTF_8
             );
 
-            for (String line : source.split("\\R")) {
-                String trimmed = line.trim();
-
-                if (trimmed.equals("#type vertex")) {
-                    current = vertex;
-                } else if (trimmed.equals("#type fragment")) {
-                    current = fragment;
-                } else if (current != null) {
-                    current.append(line).append('\n');
-                }
+            if (source.isBlank()) {
+                throw new IOException(
+                        "Shader is Empty: " + path
+                );
             }
+
+            return source;
         } catch (IOException e) {
             throw new IllegalStateException(
-                    "Failed to load shader: " + filepath, e
+                    "Failed to load shader: " + path, e
             );
         }
-
-        if (vertex.toString(). isBlank()
-            || fragment.toString().isBlank()) {
-            throw new IllegalStateException(
-                    "Missing shader sources: " + filepath
-            );
-        }
-
-        vertexSource = vertex.toString();
-        fragmentSource = fragment.toString();
     }
+
 
     private int compileShader(int type, String source) {
         int shader = glCreateShader(type);

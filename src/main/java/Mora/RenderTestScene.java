@@ -1,114 +1,135 @@
 package Mora;
 
-import Mora.renderer.Shader;
-import org.lwjgl.BufferUtils;
+import Mora.renderer.Renderer2D;
+import Mora.util.Time;
 
-import java.nio.FloatBuffer;
-import java.nio.IntBuffer;
-
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.*;
+import java.util.Random;
 
 public class RenderTestScene extends Scene {
 
-    private float[] vertexArray = {
-            // position               // color
-            0.5f, -0.5f, 0.0f,       1.0f, 0.0f, 0.0f, 1.0f, // Bottom right 0
-            -0.5f,  0.5f, 0.0f,       0.0f, 1.0f, 0.0f, 1.0f, // Top left     1
-             0.5f, 0.5f, 0.0f,        0.0f, 0.0f, 1.0f, 1.0f, // Top right    2
-            -0.5f, -0.5f, 0.0f,       1.0f, 1.0f, 0.0f, 1.0f, // Bottom left  3
-    };
+    private static final int PARTICLE_COUNT = 100_000;
 
-    private int[] elementArray = {
-            /*
-                    x        x
+    private final float[] x = new float[PARTICLE_COUNT];
+    private final float[] y = new float[PARTICLE_COUNT];
 
+    private final float[] vx = new float[PARTICLE_COUNT];
+    private final float[] vy = new float[PARTICLE_COUNT];
 
-                    x        x
-             */
-            2, 1, 0, // Top right triangle
-            0, 1, 3 // bottom left triangle
-    };
+    private Renderer2D renderer;
 
-    private int vaoID, vboId, eboID;
-
-    private Shader defaultShader;
-
-    public RenderTestScene() {
-
-    }
+    private int frameCount;
+    private double sampleStart;
 
     @Override
     public void init() {
+        renderer = new Renderer2D(120_000);
 
-        defaultShader = new Shader("/shaders/default.glsl");
-        defaultShader.compile();
+        Random random = new Random(42);
 
-        //generate VAO, VBO, and EBO buffer objects, and send it to gpu
-        vaoID = glGenVertexArrays();
-        glBindVertexArray(vaoID);
+        int width = Window.get().getWidth();
+        int height = Window.get().getHeight();
 
-        // Create a float buffer of vertices
-        FloatBuffer vertexBuffer = BufferUtils.createFloatBuffer(vertexArray.length);
-        vertexBuffer.put(vertexArray).flip();
+        for (int i = 0; i < PARTICLE_COUNT; i++) {
+            x[i] = random.nextFloat() * width;
+            y[i] = random.nextFloat() * height;
 
-        // VBO
-        vboId = glGenBuffers();
-        glBindBuffer(GL_ARRAY_BUFFER, vboId);
-        glBufferData(GL_ARRAY_BUFFER, vertexBuffer, GL_STATIC_DRAW);
+            vx[i] = (random.nextFloat() - 0.5f) * 200;
+            vy[i] = (random.nextFloat() - 0.5f) * 200;
+        }
 
-        // Create indicies and ypload
-        IntBuffer elementBuffer = BufferUtils.createIntBuffer(elementArray.length);
-        elementBuffer.put(elementArray).flip();
-
-        eboID = glGenBuffers();
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, eboID);
-        glBufferData(GL_ELEMENT_ARRAY_BUFFER, elementBuffer, GL_STATIC_DRAW);
-
-        //Add the vertx att pointers
-        int positionSize = 3;
-        int colorSize = 4;
-        int floatSizeBytes = 4;
-        int vertexSizeBytes = (positionSize + colorSize) * floatSizeBytes;
-        glVertexAttribPointer(0, positionSize, GL_FLOAT, false, vertexSizeBytes,0);
-        glEnableVertexAttribArray(0);
-
-        glVertexAttribPointer(1, colorSize, GL_FLOAT, false, vertexSizeBytes, positionSize * floatSizeBytes);
-        glEnableVertexAttribArray(1);
-        glBindVertexArray(0);
-        glBindBuffer(GL_ARRAY_BUFFER, 0);
+        sampleStart = Time.getTime();
     }
 
     @Override
     public void update(float dt) {
+
+        int width = Window.get().getWidth();
+        int height = Window.get().getHeight();
+
+        for (int i = 0; i < PARTICLE_COUNT; i++) {
+
+            x[i] += vx[i] * dt;
+            y[i] += vy[i] * dt;
+
+            if (x[i] < 0) {
+                x[i] = 0;
+                vx[i] = Math.abs(vx[i]);
+
+            } else if (x[i] > width) {
+                x[i] = width;
+                vx[i] = -Math.abs(vx[i]);
+            }
+
+            if (y[i] < 0) {
+                y[i] = 0;
+                vy[i] = Math.abs(vy[i]);
+
+            } else if (y[i] > height) {
+                y[i] = height;
+                vy[i] = -Math.abs(vy[i]);
+            }
+        }
     }
 
     @Override
     public void render() {
-        defaultShader.use();
+        int width = Window.get().getWidth();
+        int height = Window.get().getHeight();
 
-        glBindVertexArray(vaoID);
+        renderer.beginPoints(width, height, 3.0f);
 
-        glDrawElements(
-                GL_TRIANGLES,
-                elementArray.length,
-                GL_UNSIGNED_INT,
-                0L
+        for (int i = 0; i < PARTICLE_COUNT; i++) {
+            float t = (i % 100) / 99.0f;
+
+            renderer.drawPoint(
+                    x[i], y[i],
+                    0.35f + t * 0.35f,
+                    0.80f - t * 0.30f,
+                    1.0f,
+                    1.0f
+            );
+        }
+
+        renderer.end();
+
+        renderer.beginTriangles(width, height);
+
+        renderer.drawRect(
+                12, 12, 36, 6,
+                0.3f, 0.7f, 1.0f, 1.0f
         );
 
-        glBindVertexArray(0);
+        renderer.drawRect(
+                52, 12, 36, 6,
+                0.6f, 0.4f, 1.0f, 1.0f
+        );
 
-        defaultShader.detach();
+        renderer.end();
+
+        frameCount++;
+
+        double now = Time.getTime();
+        double elapsed = now - sampleStart;
+
+        if (elapsed >= 2.0) {
+            double fps = frameCount / elapsed;
+
+            System.out.printf(
+                    "Particles: %,d | FPS: %.1f | Frame: %.2f ms%n",
+                    PARTICLE_COUNT,
+                    fps,
+                    1000.0 / fps
+            );
+
+            frameCount = 0;
+            sampleStart = now;
+        }
     }
 
     @Override
     public void dispose() {
-        glDeleteVertexArrays(vaoID);
-        glDeleteBuffers(vboId);
-        glDeleteBuffers(eboID);
-
-        if (defaultShader != null) {
-            defaultShader.close();
+        if (renderer != null) {
+            renderer.close();
         }
     }
 }
