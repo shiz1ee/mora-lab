@@ -2,6 +2,7 @@ package Mora;
 
 import Mora.renderer.Renderer2D;
 import Mora.util.Time;
+import Mora.ui.LabUI;
 
 import java.util.Random;
 
@@ -16,6 +17,7 @@ public class RenderTestScene extends Scene {
     private final float[] vy = new float[PARTICLE_COUNT];
 
     private Renderer2D renderer;
+    private float pointSize = 3.0f;
 
     private int frameCount;
     private double sampleStart;
@@ -72,11 +74,18 @@ public class RenderTestScene extends Scene {
     }
 
     @Override
+    public void drawUI(LabUI ui) {
+        ui.drawTestPanel(PARTICLE_COUNT);
+
+        pointSize = ui.getPointSize();
+    }
+
+    @Override
     public void render() {
         int width = Window.get().getWidth();
         int height = Window.get().getHeight();
 
-        renderer.beginPoints(width, height, 3.0f);
+        renderer.beginPoints(width, height, pointSize);
 
         for (int i = 0; i < PARTICLE_COUNT; i++) {
             float t = (i % 100) / 99.0f;
@@ -89,20 +98,6 @@ public class RenderTestScene extends Scene {
                     1.0f
             );
         }
-
-        renderer.end();
-
-        renderer.beginTriangles(width, height);
-
-        renderer.drawRect(
-                12, 12, 36, 6,
-                0.3f, 0.7f, 1.0f, 1.0f
-        );
-
-        renderer.drawRect(
-                52, 12, 36, 6,
-                0.6f, 0.4f, 1.0f, 1.0f
-        );
 
         renderer.end();
 

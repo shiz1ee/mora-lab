@@ -5,6 +5,7 @@ import org.lwjgl.*;
 import org.lwjgl.glfw.*;
 import org.lwjgl.opengl.*;
 import org.lwjgl.system.*;
+import Mora.ui.LabUI;
 
 import java.nio.*;
 
@@ -23,6 +24,7 @@ public class Window {
     private static Window window = null;
 
     private Scene currentScene;
+    private final LabUI ui = new LabUI();
 
     private Window() {
         this.width = 1280;
@@ -55,6 +57,8 @@ public class Window {
             if (currentScene != null) {
                 currentScene.dispose();
             }
+
+            ui.close();
 
             if (glfwWindow != NULL) {
                 glfwFreeCallbacks(glfwWindow);
@@ -169,6 +173,8 @@ public class Window {
         System.out.println("OpenGl: " + glGetString(GL_VERSION));
         System.out.println("Renderer: " + glGetString(GL_RENDERER));
 
+        ui.init(glfwWindow);
+
         currentScene = new RenderTestScene();
         currentScene.init();
     }
@@ -178,7 +184,18 @@ public class Window {
         double previousTime = Time.getTime();
 
         while (!glfwWindowShouldClose(glfwWindow)) {
-            double currentTime  = Time.getTime();
+
+            glfwPollEvents();
+
+            if (glfwGetWindowAttrib(
+                    glfwWindow, GLFW_ICONIFIED
+            ) == GLFW_TRUE) {
+                glfwWaitEvents();
+                previousTime = Time.getTime();
+                continue;
+            }
+
+            double currentTime = Time.getTime();
 
             float dt = (float) Math.min(
                     currentTime - previousTime,
@@ -187,13 +204,20 @@ public class Window {
 
             previousTime = currentTime;
 
-            glfwPollEvents();
+            ui.beginFrame();
+
+            currentScene.drawUI(ui);
+
+            if (!ui.isPaused()) {
+                currentScene.update(dt);
+            }
 
             glClearColor(r, g, b, a);
             glClear(GL_COLOR_BUFFER_BIT);
 
-            currentScene.update(dt);
             currentScene.render();
+
+            ui.endFrame();
 
             glfwSwapBuffers(glfwWindow);
 
