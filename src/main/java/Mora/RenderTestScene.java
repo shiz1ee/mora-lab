@@ -3,12 +3,20 @@ package Mora;
 import Mora.renderer.Renderer2D;
 import Mora.util.Time;
 import Mora.ui.LabUI;
+import Mora.simulation.ParticleSettings;
+import Mora.ui.WorkspaceLayout;
 
 import java.util.Random;
 
 public class RenderTestScene extends Scene {
 
-    private static final int PARTICLE_COUNT = 100_000;
+    private static final int PARTICLE_COUNT =
+            ParticleSettings.MAX_PARTICLES;
+
+    private final ParticleSettings settings =
+            new ParticleSettings();
+
+    private WorkspaceLayout layout;
 
     private final float[] x = new float[PARTICLE_COUNT];
     private final float[] y = new float[PARTICLE_COUNT];
@@ -17,7 +25,6 @@ public class RenderTestScene extends Scene {
     private final float[] vy = new float[PARTICLE_COUNT];
 
     private Renderer2D renderer;
-    private float pointSize = 3.0f;
 
     private int frameCount;
     private double sampleStart;
@@ -26,29 +33,50 @@ public class RenderTestScene extends Scene {
     public void init() {
         renderer = new Renderer2D(120_000);
 
-        Random random = new Random(42);
+        layout = new WorkspaceLayout();
 
-        int width = Window.get().getWidth();
-        int height = Window.get().getHeight();
+        layout.update(
+                Window.get().getWidth(),
+                Window.get().getHeight()
+        );;
+
+        resetParticles();
+
+        sampleStart = Time.getTime();
+    }
+
+    private void resetParticles() {
+        Random random = new Random();
+
+        int width = layout.getViewportWidth();
+        int height = layout.getViewportHeight();
 
         for (int i = 0; i < PARTICLE_COUNT; i++) {
+
             x[i] = random.nextFloat() * width;
             y[i] = random.nextFloat() * height;
 
             vx[i] = (random.nextFloat() - 0.5f) * 200;
             vy[i] = (random.nextFloat() - 0.5f) * 200;
         }
-
-        sampleStart = Time.getTime();
     }
 
     @Override
     public void update(float dt) {
 
-        int width = Window.get().getWidth();
-        int height = Window.get().getHeight();
+        int width = layout.getViewportWidth();
+        int height = layout.getViewportHeight();
+
+        float damping = (float) Math.exp(
+                -settings.damping[0] * dt
+        );
 
         for (int i = 0; i < PARTICLE_COUNT; i++) {
+
+            vy[i] += settings.gravity[0] * dt;
+
+            vx[i] *= damping;
+            vy[i] *= damping;
 
             x[i] += vx[i] * dt;
             y[i] += vy[i] * dt;
@@ -75,9 +103,20 @@ public class RenderTestScene extends Scene {
 
     @Override
     public void drawUI(LabUI ui) {
-        ui.drawTestPanel(PARTICLE_COUNT);
 
-        pointSize = ui.getPointSize();
+        ui.drawWorkspace(settings);
+
+        layout = ui.getLayout();
+
+        settings.count[0] = Math.max(
+                100,
+                Math.min(settings.count[0], PARTICLE_COUNT)
+        );
+
+        if (settings.resetRequested) {
+            resetParticles();
+            settings.resetRequested = false;
+        }
     }
 
     @Override
@@ -85,13 +124,17 @@ public class RenderTestScene extends Scene {
         int width = Window.get().getWidth();
         int height = Window.get().getHeight();
 
-        renderer.beginPoints(width, height, pointSize);
+        renderer.beginPoints(
+                width,
+                height,
+                settings.size[0]
+        );
 
         for (int i = 0; i < PARTICLE_COUNT; i++) {
             float t = (i % 100) / 99.0f;
 
             renderer.drawPoint(
-                    x[i], y[i],
+                    x[i] + layout.getLeftWidth(), y[i],
                     0.35f + t * 0.35f,
                     0.80f - t * 0.30f,
                     1.0f,
@@ -111,7 +154,7 @@ public class RenderTestScene extends Scene {
 
             System.out.printf(
                     "Particles: %,d | FPS: %.1f | Frame: %.2f ms%n",
-                    PARTICLE_COUNT,
+                    settings.count[0],
                     fps,
                     1000.0 / fps
             );

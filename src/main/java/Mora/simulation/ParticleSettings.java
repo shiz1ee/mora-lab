@@ -1,0 +1,24 @@
+package Mora.simulation;
+
+public class ParticleSettings {
+    public final int[] count = {10_000};
+
+    public final float[] size = {3.0f};
+    public final float[] gravity = {0.0f};
+    public final float[] damping = {0.05f};
+    public final float[] mouseForce = {1200.0f};
+    public static final int MAX_PARTICLES = 100_000;
+
+    public boolean resetRequested;
+
+    public void resetDefaults() {
+        count[0] = 10_000;
+
+        size[0] = 3.0f;
+        gravity[0] = 0.0f;
+        damping[0] = 0.05f;
+        mouseForce[0] = 1200.0f;
+
+        resetRequested = true;
+    }
+}

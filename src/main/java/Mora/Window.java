@@ -103,6 +103,14 @@ public class Window {
             throw new IllegalStateException("failed to create the GLFW window.");
         }
 
+        glfwSetWindowSizeLimits(
+                glfwWindow,
+                760,
+                480,
+                GLFW_DONT_CARE,
+                GLFW_DONT_CARE
+        );
+
 
         glfwSetCursorPosCallback(glfwWindow, MouseListener::mousePosCallback);
         glfwSetMouseButtonCallback(glfwWindow, MouseListener::mouceButtonCallback);
