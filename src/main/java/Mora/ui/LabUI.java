@@ -28,6 +28,7 @@ public class LabUI implements AutoCloseable {
     private final ImFloat gravityInput = new ImFloat();
     private final ImFloat dampingInput = new ImFloat();
     private final ImFloat forceInput = new ImFloat();
+    private final ImFloat brightnessInput = new ImFloat();
 
     private static final float INPUT_WIDTH = 80.0f;
 
@@ -147,6 +148,63 @@ public class LabUI implements AutoCloseable {
                 settings.resetRequested = true;
             }
 
+            if (ImGui.button("Solar System", width, 28)) {
+                settings.count[0] = 1500;
+                settings.size[0] = 3.0f;
+                settings.gravity[0] = 0.0f;
+                settings.damping[0] = 0.01f;
+                settings.mouseForce[0] = 3500.0f;
+
+                settings.color[0] = 1.0f;
+                settings.color[1] = 0.78f;
+                settings.color[2] = 0.40f;
+
+                settings.brightness[0] = 0.85f;
+
+                settings.resetRequested = true;
+                settings.orbitRequested = true;
+
+                paused = false;
+            }
+
+            if (ImGui.button("Black Hole", width, 28)) {
+                settings.count[0] = 8000;
+                settings.size[0] = 2.0f;
+                settings.gravity[0] = 0.0f;
+                settings.damping[0] = 0.80f;
+                settings.mouseForce[0] = 5000.0f;
+
+                settings.color[0] = 0.75f;
+                settings.color[1] = 0.40f;
+                settings.color[2] = 1.0f;
+
+                settings.brightness[0] = 0.75f;
+
+                settings.resetRequested = true;
+                settings.orbitRequested = true;
+
+                paused = false;
+            }
+
+            if (ImGui.button("Snowfall", width, 28)) {
+                settings.count[0] = 2500;
+                settings.size[0] = 3.0f;
+                settings.gravity[0] = 80.0f;
+                settings.damping[0] = 1.5f;
+                settings.mouseForce[0] = 500.0f;
+
+                settings.color[0] = 0.85f;
+                settings.color[1] = 0.93f;
+                settings.color[2] = 1.0f;
+
+                settings.brightness[0] = 0.65f;
+
+                settings.resetRequested = true;
+                settings.orbitRequested = false;
+
+                paused = false;
+            }
+
             ImGui.spacing();
             ImGui.separator();
             ImGui.spacing();
@@ -160,6 +218,34 @@ public class LabUI implements AutoCloseable {
         ImGui.end();
     }
 
+    private void parameterTooltip(String label) {
+        if (ImGui.isItemHovered()) {
+            return;
+        }
+
+        String description = switch (label) {
+
+            case "Particle count" ->
+                    "Number of active particless.";
+            case "Particle Size" ->
+                    "Controls particle diameter and collision distance.";
+            case "Gravity" ->
+                    "Positive values pull down. negative values pull up.";
+            case "Damping" ->
+                    "Controls how quickly particles lose momentum.";
+            case "Gravity well Strength" ->
+                    "Controls cursor attraction and repulsion strength.";
+            case "Brightness" ->
+                    "Adjusts particle color intensity.";
+
+            default -> "";
+        };
+
+        if (!description.isEmpty()) {
+            ImGui.setTooltip(description);
+        }
+    }
+
     private void floatParameter(
             String label,
             float[] value,
@@ -169,6 +255,7 @@ public class LabUI implements AutoCloseable {
     ) {
         ImGui.pushID(label);
         ImGui.text(label);
+        parameterTooltip(label);
 
         float available = ImGui.getContentRegionAvailX();
 
@@ -221,6 +308,7 @@ public class LabUI implements AutoCloseable {
         ImGui.pushID(label);
 
         ImGui.text(label);
+        parameterTooltip(label);
 
         float available = ImGui.getContentRegionAvailX();
 
@@ -317,6 +405,28 @@ public class LabUI implements AutoCloseable {
                     forceInput,
                     0.0f,
                     5000.0f
+            );
+
+            ImGui.spacing();
+            ImGui.separator();
+            ImGui.spacing();
+
+            ImGui.textDisabled("APPEARANCE");
+            ImGui.text("Particle colour");
+
+            ImGui.setNextItemWidth(-1.0f);
+
+            ImGui.colorEdit3(
+                    "##ParticleColor",
+                    settings.color
+            );
+
+            floatParameter(
+                    "Brightness",
+                    settings.brightness,
+                    brightnessInput,
+                    0.05f,
+                    1.0f
             );
 
             ImGui.spacing();

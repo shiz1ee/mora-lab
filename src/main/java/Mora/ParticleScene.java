@@ -6,6 +6,7 @@ import Mora.simulation.ParticleSettings;
 import Mora.ui.WorkspaceLayout;
 import static org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT;
 import static org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT;
+import static org.lwjgl.opengl.GL11.*;
 
 import java.util.Random;
 
@@ -33,6 +34,7 @@ public class ParticleScene extends Scene {
     private final float[] vx = new float[PARTICLE_COUNT];
     private final float[] vy = new float[PARTICLE_COUNT];
     private final int[] next = new int[PARTICLE_COUNT];
+    private final int[] viewport = new int[4];
     private int[] head = new int[0];
 
     private Renderer2D renderer;
@@ -283,10 +285,21 @@ public class ParticleScene extends Scene {
             push = false;
 
             resetParticles();
+
+            if (settings.orbitRequested) {
+                sunX = layout.getViewportWidth() * 0.5f;
+                sunY = layout.getViewportHeight() * 0.5f;
+
+                sunOn = true;
+                launch = true;
+            }
+
+            settings.orbitRequested = false;
             settings.resetRequested = false;
+
         } else if (
                 previousWidth != layout.getViewportWidth()
-                || previousHeight != layout.getViewportHeight()
+                        || previousHeight != layout.getViewportHeight()
         ) {
             resizeParticles(previousWidth, previousHeight);
         }
@@ -297,31 +310,105 @@ public class ParticleScene extends Scene {
         int width = Window.get().getWidth();
         int height = Window.get().getHeight();
 
+        glGetIntegerv(GL_VIEWPORT, viewport);
+
+        float scaleX = (float) viewport[2] / width;
+        float scaleY = (float) viewport[3] / height;
+
+        int clipX = Math.round(
+                layout.getLeftWidth() * scaleX
+        );
+        int clipY = Math.round(
+                layout.getStatusHeight() * scaleY
+        );
+        int clipRight = Math.round(
+                (width - layout.getRightWidth()) * scaleX
+        );
+
+        glEnable(GL_SCISSOR_TEST);
+
+        glScissor(
+                clipX,
+                clipY,
+                Math.max(0, clipRight - clipX),
+                Math.max(0, viewport[3] - clipY)
+        );
+
         renderer.beginPoints(
                 width,
                 height,
                 settings.size[0]
         );
 
-        float light = 0.70f * Math.min(
+        float light = settings.brightness[0]* Math.min(
                 1.0f,
                 3.0f / settings.size[0]
         );
 
         for (int i = 0; i < settings.count[0]; i++) {
-            float t = (i % 100) / 99.0f;
+
+            float variation = 0.75f
+                    + (i % 100) / 396.0f;
+
+            float intensity = light * variation;
 
             renderer.drawPoint(
                     x[i] + layout.getLeftWidth(),
                     y[i],
 
-                    (0.35f + t * 0.35f) * light,
-                    (0.80f - t * 0.30f) * light,
-                    light,
+                    settings.color[0] * intensity,
+                    settings.color[1] * intensity,
+                    settings.color[2] * intensity,
 
                     1.0f
             );
+            float t = (i % 100) / 99.0f;
         }
+        renderer.end();
+        drawGravityIndicator(width, height);
+        glDisable(GL_SCISSOR_TEST);
+    }
+
+    private void drawGravityIndicator(
+            int width,
+            int height
+    ) {
+        if (!sunOn && !push) {
+            return;
+        }
+
+        float cx = sunX + layout.getLeftWidth();
+        float cy = sunY;
+
+        float red = push ? 1.0f : 0.95f;
+        float green = push ? 0.35f : 0.82f;
+        float blue = push ? 0.30f : 0.45f;
+
+        renderer.beginTriangles(width, height);
+
+        renderer.drawRect(
+                cx - 12, cy -1,
+                8, 2,
+                red, green, blue, 1.0f
+        );
+
+        renderer.drawRect(
+                cx + 4, cy - 1,
+                8, 2,
+                red, green, blue, 1.0f
+        );
+
+        renderer.drawRect(
+                cx - 1, cy - 12,
+                2, 8,
+                red, green, blue, 1.0f
+        );
+
+        renderer.drawRect(
+                cx - 1, cy + 4,
+                2, 8,
+                red, green, blue, 1.0f
+        );
 
         renderer.end();
     }

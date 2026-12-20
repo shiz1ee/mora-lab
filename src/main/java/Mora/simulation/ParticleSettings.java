@@ -7,6 +7,11 @@ public class ParticleSettings {
     public final float[] gravity = {0.0f};
     public final float[] damping = {0.05f};
     public final float[] mouseForce = {2500.0f};
+    public final float[] color = {
+            0.55f, 0.75f, 1.0f
+    };
+    public final float[] brightness = {0.70f};
+    public boolean orbitRequested;
     public static final int MAX_PARTICLES = 100_000;
 
     public boolean resetRequested;
@@ -18,6 +23,14 @@ public class ParticleSettings {
         gravity[0] = 0.0f;
         damping[0] = 0.05f;
         mouseForce[0] = 2500.0f;
+
+        color[0] = 0.55f;
+        color[1] = 0.75f;
+        color[2] = 1.0f;
+
+        brightness[0] = 0.70f;
+
+        orbitRequested = false;
 
         resetRequested = true;
     }
