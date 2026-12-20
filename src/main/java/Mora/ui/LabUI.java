@@ -219,7 +219,7 @@ public class LabUI implements AutoCloseable {
     }
 
     private void parameterTooltip(String label) {
-        if (ImGui.isItemHovered()) {
+        if (!ImGui.isItemHovered()) {
             return;
         }
 

@@ -198,8 +198,8 @@ public class ParticleScene extends Scene {
                     for (int n = 0;
                         j >= 0 && n < 8;
                         n++, j = next[j]) {
-                        float dx = x[i] - x[i];
-                        float dy = y[i] - y[i];
+                        float dx = x[i] - x[j];
+                        float dy = y[i] - y[j];
 
                         float d2 = dx * dx + dy * dy;
 
