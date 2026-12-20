@@ -218,7 +218,16 @@ public class SolarSystem {
                     } else {
                         target(i, b.phase);
 
-                        double k = w * blend;
+                        double influence = min(
+                                1.0,
+                                abs(pull) / 0.80
+                        ) * max(
+                                0.0,
+                                1.0 - d / 200.0
+                        );
+
+                        double k = w * blend
+                                * (1.0 - 0.65 * influence);
 
                         ax += k * k * (tx - b.x)
                                 + 1.6 * k * (tvx - b.vx);

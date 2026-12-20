@@ -101,9 +101,9 @@ public class ParticleScene extends Scene {
                     : sunOn ? 1 : 0;
 
             float pull = sign * Math.clamp(
-                    settings.mouseForce[0] / 20000.0f,
+                    settings.mouseForce[0] / 6250.0f,
                     0.0f,
-                    0.25f
+                    0.80f
             );
 
             solar.update(
