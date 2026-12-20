@@ -10,7 +10,7 @@ import static java.lang.Math.*;
 
 public class SolarSystem {
     private static final double MU = 600000;
-    private static final double STEP = 1.0 / 120;
+    private static final double STEP = 1.0 / 60;
 
     private static final int[] COLORS = {
             0xb5a798,
@@ -33,18 +33,31 @@ public class SolarSystem {
             0.049, 0.056, 0.047, 0.009
     };
 
-    private static class Rock {
+
+    private final int perBand;
+
+    private int ticks;
+
+    private static final java.util.Comparator<Rock> BY_X =
+            java.util.Comparator.comparingDouble(b -> b.x);
+
+    private class Rock {
         double x, y;
         double vx, vy;
         double phase;
+        double capture;
 
         int mass = 1;
 
         double radius() {
-            return 1.7 * sqrt(mass);
+            return max(
+                    1.25,
+                    12 * sqrt((double) mass / perBand)
+            );
 
         }
     }
+
 
     private final ArrayList<ArrayList<Rock>> bands =
             new ArrayList<>();
@@ -54,26 +67,49 @@ public class SolarSystem {
     private double tx, ty;
     private double tvx, tvy;
 
-    public SolarSystem() {
-        Random rng = new Random(42);
+    public SolarSystem(
+            WorkspaceLayout layout,
+            int total
+    ) {
+
+        perBand = total / 8;
+
+        Random rng = new Random();
+
+        double w = layout.getViewportWidth()
+                / scale(layout);
+
+        double h = layout.getViewportHeight()
+                / scale(layout);
 
         for (int i = 0; i < 8; i++) {
+
             var group = new ArrayList<Rock>();
 
             bands.add(group);
 
-            for (int j = 0; j < 48; j++) {
+            for (int j = 0; j < perBand; j++) {
+
                 Rock b = new Rock();
 
-                b.phase = 2 * PI * (j / 48.0 - 0.5);
+                b.x = (rng.nextDouble() - 0.5) * w;
+                b.y = (rng.nextDouble() - 0.5) * h;
 
-                target(i, b.phase);
+                double r = max(
+                        45,
+                        hypot(b.x, b.y)
+                );
 
-                b.x = tx + rng.nextGaussian() * 7;
-                b.y = ty + rng.nextGaussian() * 7;
+                double spin = sqrt(MU / r)
+                        * (0.55 + rng.nextDouble() * 0.35);
 
-                b.vx = tvx + rng.nextGaussian() * 5;
-                b.vy = tvy + rng.nextGaussian() * 5;
+                b.vx = -spin * b.y / r
+                        + rng.nextGaussian() * 4;
+
+                b.vy = spin * b.x / r
+                        + rng.nextGaussian() * 4;
+
+                b.capture = 4 + rng.nextDouble() * 11;
 
                 group.add(b);
             }
@@ -129,31 +165,36 @@ public class SolarSystem {
             WorkspaceLayout layout,
             float mx,
             float my,
-            float pull
+            float pull,
+            float speed
     ) {
         double px = (
                 mx - layout.getViewportWidth() * 0.5
-                ) / scale(layout);
+        ) / scale(layout);
 
         double py = (
                 my - layout.getViewportHeight() * 0.5
-                ) / scale(layout);
+        ) / scale(layout);
 
-        pending += min(dt, 0.1);
+        pending += min(dt, 0.1) * speed;
 
         while (pending >= STEP) {
             for (int i = 0; i < 8; i++) {
                 var group = bands.get(i);
 
-                double w =
-                        (group.size() == 1 ? 1.55 : 2.6)
-                        * sqrt(MU / pow(A[i], 3))
-                        + (group.size() == 1 ? 0.08 : 0.32);
+                double n = sqrt(MU / pow(A[i], 3));
 
-                for (Rock b :  group) {
-                    target(i, b.phase);
+                double w = group.size() == 1
+                        ? 1.55 * n + 0.08
+                        : 2.6 * n + 0.32;
 
-                    double r = max(35, hypot(b.x, b.y));
+                for (Rock b : group) {
+                    double age = time - b.capture;
+                    double blend = min(1, max(0, age / 3));
+
+                    double core = max(35, 0.78 * A[i] * blend);
+                    double dist = hypot(b.x, b.y);
+                    double r = max(core, dist);
 
                     double sun = MU / (r * r);
 
@@ -162,46 +203,75 @@ public class SolarSystem {
 
                     double d = hypot(dx, dy);
 
-                    double mouse = pull * sun
+                    double mouse = pull * sun * (dist / r)
                             / (max(d, 8)
                             * (1 + d * d / 22500));
 
-                    double ax =
-                            -sun * b.x / r + dx * mouse;
-                    double ay =
-                            -sun * b.y / r + dy * mouse;
+                    double ax = -sun * b.x / r + dx * mouse;
+                    double ay = -sun * b.y / r + dy * mouse;
 
-                    ax += w * w * (tx - b.x)
-                            + 1.6 * w * (tvx - b.vx);
+                    if (age < 0) {
+                        b.phase = IEEEremainder(
+                                atan2(b.y, b.x) - n * time - i * 2.4,
+                                2 * PI
+                        );
+                    } else {
+                        target(i, b.phase);
 
-                    ay += w * w * (ty - b.y)
-                            + 1.6 * w * (tvy - b.vy);
+                        double k = w * blend;
+
+                        ax += k * k * (tx - b.x)
+                                + 1.6 * k * (tvx - b.vx);
+
+                        ay += k * k * (ty - b.y)
+                                + 1.6 * k * (tvy - b.vy);
+
+                        b.phase *= 0.9958;
+                    }
 
                     b.vx += ax * STEP;
                     b.vy += ay * STEP;
 
                     b.x += b.vx * STEP;
                     b.y += b.vy * STEP;
-
-                    b.phase *= 0.996;
                 }
 
-                merge(group);
+                if (ticks % 2 == 0 && group.size() > 1) {
+                    merge(group);
+                }
             }
 
+            ticks++;
             time += STEP;
             pending -= STEP;
         }
     }
 
     private void merge(ArrayList<Rock> group) {
+
+        group.sort(BY_X);
+
         for (int i = 0; i < group.size(); i++) {
+
             Rock a = group.get(i);
 
-            for (int j = group.size() - 1; j > i; j--) {
+            if (a.mass == 0) {
+                continue;
+            }
+
+            for (int j = i + 1; j < group.size(); j++) {
+
                 Rock b = group.get(j);
 
                 double dx = b.x - a.x;
+                if (dx > 24) {
+                    break;
+                }
+
+                if (b.mass == 0) {
+                    continue;
+                }
+
                 double dy = b.y - a.y;
 
                 double reach = a.radius() + b.radius();
@@ -214,17 +284,23 @@ public class SolarSystem {
 
                 double f = (double) b.mass / a.mass;
 
-                a.x += dy * f;
-                a.y += dy + f;
+                a.x += dx * f;
+                a.y += dy * f;
 
                 a.vx += (b.vx - a.vx) * f;
                 a.vy += (b.vy - a.vy) * f;
 
                 a.phase += (b.phase - a.phase) * f;
 
-                group.remove(j);
+                a.capture = min(a.capture, b.capture);
+
+                b.mass = 0;
+
+                break;
             }
         }
+
+        group.removeIf(b -> b.mass == 0);
     }
 
     public void draw(
@@ -240,7 +316,13 @@ public class SolarSystem {
                 + layout.getViewportWidth() * 0.5f;
         float cy = layout.getViewportHeight() * 0.5f;
 
-        if (guides) {
+        if (guides && time >= 18) {
+
+            float fade = (float) min(
+                    1,
+                    (time - 18) / 6
+            );
+
             renderer.beginPoints(width, height, 1.4f);
 
             for (int i = 0; i < 8; i++) {
@@ -252,14 +334,17 @@ public class SolarSystem {
                     );
                     float dy = (float) (
                             A[i]
-                            * sqrt(1 - E[i] * E[i])
-                            * sin(u)
+                                    * sqrt(1 - E[i] * E[i])
+                                    * sin(u)
                     );
 
                     renderer.drawPoint(
                             cx + s * dx,
                             cy + s * dy,
-                            0.19f, 0.25f, 0.34f, 1.0f
+                            0.19f * fade,
+                            0.25f * fade,
+                            0.34f * fade,
+                            1.0f
                     );
                 }
             }
@@ -269,7 +354,7 @@ public class SolarSystem {
 
         renderer.beginPoints(width, height, 1.5f);
 
-        for (int j = 0; j < 240; j++) {
+        for (int j = 0; j < min(240, (time - 16) * 24); j++) {
 
             double a = 262 + 8 * sin(j * 31.7);
 
@@ -285,25 +370,24 @@ public class SolarSystem {
 
         renderer.end();
 
-        for (int level = 0; level <= 5; level++) {
+        for (int level = 0; level <= 6; level++) {
             renderer.beginPoints(
                     width,
                     height,
                     max(
                             2.0f,
-                            s * 3.4f * (float) sqrt(1 << level)
+                            4 * s * level
                     )
             );
 
-            for (int i = 0; i <  8; i++) {
+            for (int i = 0; i < 8; i++) {
                 int c = COLORS[i];
 
                 for (Rock b : bands.get(i)) {
 
-                    int sizeLevel =
-                            31 - Integer.numberOfLeadingZeros(
-                                    b.mass
-                            );
+                    int sizeLevel = b.mass == 1
+                            ? 0
+                            : (int) round(b.radius() / 2);
 
                     if (sizeLevel != level) {
                         continue;

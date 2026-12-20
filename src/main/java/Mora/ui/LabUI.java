@@ -138,7 +138,15 @@ public class LabUI implements AutoCloseable {
 
             if (ImGui.button("Respawn", width, 28)) {
                 settings.resetRequested = true;
+                paused = false;
+            }
+
+            if (settings.solar
+                    && ImGui.button("Particle Sandbox", width, 28)) {
+
                 settings.solar = false;
+                settings.resetRequested = true;
+                paused = false;
             }
 
             if (ImGui.button("Zero Gravity", width, 28)) {
@@ -362,6 +370,36 @@ public class LabUI implements AutoCloseable {
 
             if (settings.solar) {
                 ImGui.text("Bodies: " + settings.bodies);
+                if (ImGui.button(
+                        "Start with " + settings.fragments + "##density"
+                )) {
+                    settings.fragments = switch (settings.fragments) {
+                        case 1024 -> 4096;
+                        case 4096 -> 8192;
+                        case 8192 -> 16384;
+
+                        default -> 1024;
+                    };
+
+
+                    settings.resetRequested = true;
+
+                    paused = false;
+                }
+
+                ImGui.textDisabled("Click to cycle + restart");
+
+                ImGui.spacing();
+
+                if (ImGui.button(
+                        "Speed " + settings.speed + "x##rate"
+                )) {
+                    settings.speed = settings.speed == 2.0f
+                            ? 0.5f
+                            : settings.speed * 2;
+                }
+
+                ImGui.textDisabled("Paths fade in after 18s");
 
                 ImGui.spacing();
 

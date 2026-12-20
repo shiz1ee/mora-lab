@@ -15,6 +15,9 @@ public class ParticleSettings {
     public boolean solar;
     public boolean guides = true;
     public int bodies;
+
+    public int fragments = 4096;
+    public float speed = 1.0f;
     public static final int MAX_PARTICLES = 100_000;
 
     public boolean resetRequested;
@@ -33,7 +36,8 @@ public class ParticleSettings {
 
         brightness[0] = 0.70f;
 
-        solar = false;
+        fragments = 4096;
+        speed = 1.0f;
         guides = true;
 
         orbitRequested = false;

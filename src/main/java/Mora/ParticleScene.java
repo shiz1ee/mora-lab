@@ -111,7 +111,8 @@ public class ParticleScene extends Scene {
                     layout,
                     sunX,
                     sunY,
-                    pull
+                    pull,
+                    settings.speed
             );
 
             settings.bodies = solar.count();
@@ -312,7 +313,10 @@ public class ParticleScene extends Scene {
             push = false;
 
             if (settings.solar) {
-                solar = new SolarSystem();
+                solar = new SolarSystem(
+                        layout,
+                        settings.fragments
+                );
 
                 settings.bodies = solar.count();
             } else {
