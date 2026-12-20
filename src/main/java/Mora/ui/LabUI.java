@@ -43,7 +43,7 @@ public class LabUI implements AutoCloseable {
 
         if (!glfwInitialized) {
             throw new IllegalStateException(
-                    "Faied to initialize ImGui GLFW"
+                    "Failed to initialize ImGui GLFW"
             );
 
         }
@@ -250,7 +250,7 @@ public class LabUI implements AutoCloseable {
             ParticleSettings settings,
             int windowWidth
     ) {
-        ImGui.setWindowPos(
+        ImGui.setNextWindowPos(
                 0,
                 layout.getViewportHeight()
         );
@@ -345,11 +345,6 @@ public class LabUI implements AutoCloseable {
         style.setWindowPadding(12.0f, 8.0f);
         style.setFramePadding(8.0f, 5.0f);
         style.setItemSpacing(8.0f, 8.0f);
-
-        style.setColor(
-                ImGuiCol.WindowBg,
-                0.075f, 0.090f, 0.120f, 1.0f
-        );
 
         style.setColor(
                 ImGuiCol.WindowBg,

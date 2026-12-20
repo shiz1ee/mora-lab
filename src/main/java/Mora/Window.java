@@ -183,7 +183,7 @@ public class Window {
 
         ui.init(glfwWindow);
 
-        currentScene = new RenderTestScene();
+        currentScene = new ParticleScene();
         currentScene.init();
     }
 
