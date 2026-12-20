@@ -312,7 +312,7 @@ public class ParticleScene extends Scene {
             launch = false;
             push = false;
 
-            if (settings.solar) {
+            if (settings.isSolar()) {
                 solar = new SolarSystem(
                         layout,
                         settings.fragments
@@ -325,7 +325,7 @@ public class ParticleScene extends Scene {
                 resetParticles();
             }
 
-            if (!settings.solar && settings.orbitRequested) {
+            if (settings.isSandbox() && settings.orbitRequested) {
                 sunX = layout.getViewportWidth() * 0.5f;
                 sunY = layout.getViewportHeight() * 0.5f;
 

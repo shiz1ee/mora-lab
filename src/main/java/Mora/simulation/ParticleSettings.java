@@ -12,7 +12,8 @@ public class ParticleSettings {
     };
     public final float[] brightness = {0.70f};
     public boolean orbitRequested;
-    public boolean solar;
+    public SimulationMode mode =
+            SimulationMode.PARTICLE_SANDBOX;
     public boolean guides = true;
     public int bodies;
 
@@ -21,6 +22,24 @@ public class ParticleSettings {
     public static final int MAX_PARTICLES = 100_000;
 
     public boolean resetRequested;
+
+    public boolean isSolar() {
+        return mode == SimulationMode.SOLAR_SYSTEM;
+    }
+    public boolean isSandbox() {
+        return mode == SimulationMode.PARTICLE_SANDBOX;
+    }
+
+    public void switchMode(SimulationMode newMode) {
+        if (mode == newMode) {
+            return;
+        }
+
+        mode = newMode;
+
+        orbitRequested = false;
+        resetRequested = true;
+    }
 
     public void resetDefaults() {
         count[0] = 10_000;

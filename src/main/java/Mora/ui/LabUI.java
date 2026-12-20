@@ -13,6 +13,7 @@ import static org.lwjgl.glfw.GLFW.GLFW_KEY_P;
 
 import imgui.flag.ImGuiWindowFlags;
 import imgui.flag.ImGuiCol;
+import Mora.simulation.SimulationMode;
 
 public class LabUI implements AutoCloseable {
 
@@ -118,6 +119,45 @@ public class LabUI implements AutoCloseable {
         return layout;
     }
 
+    private void drawSimulationSelector(
+            ParticleSettings settings
+    ) {
+        ImGui.textDisabled("SIMULATIONS");
+
+        ImGui.spacing();
+
+        float width = ImGui.getContentRegionAvailX();
+
+        for (SimulationMode mode : SimulationMode.values()) {
+            boolean active = settings.mode == mode;
+
+            if (active) {
+                ImGui.pushStyleColor(
+                        ImGuiCol.Button,
+                        0.18f,
+                        0.34f,
+                        0.53f,
+                        1.0f
+                );
+            }
+
+            if (ImGui.button(
+                    mode.getDisplayName(),
+                    width,
+                    30
+            )) {
+                if (!active) {
+                    settings.switchMode(mode);
+                    paused = false;
+                }
+            }
+
+            if (active) {
+                ImGui.popStyleColor();
+            }
+        }
+    }
+
     private void drawSidebar(ParticleSettings settings) {
         ImGui.setNextWindowPos(0, 0);
 
@@ -138,19 +178,11 @@ public class LabUI implements AutoCloseable {
             ImGui.separator();
             ImGui.spacing();
 
-            ImGui.textDisabled("WORKSPACE");
-
-            ImGui.text(
-                    settings.solar
-                            ? "Solar System"
-                            : "Particle Sandbox"
-            );
+            drawSimulationSelector(settings);
 
             ImGui.spacing();
             ImGui.separator();
             ImGui.spacing();
-
-            ImGui.textDisabled("PRESETS");
 
             float width = ImGui.getContentRegionAvailX();
 
@@ -159,75 +191,66 @@ public class LabUI implements AutoCloseable {
                 paused = false;
             }
 
-            if (settings.solar
-                    && ImGui.button("Particle Sandbox", width, 28)) {
+            ImGui.spacing();
 
-                settings.solar = false;
-                settings.resetRequested = true;
-                paused = false;
-            }
+            if (settings.isSandbox()) {
 
-            if (ImGui.button("Zero Gravity", width, 28)) {
-                settings.gravity[0] = 0.0f;
-                settings.damping[0] = 0.0f;
-                settings.resetRequested = true;
-                settings.solar = false;
-            }
+                ImGui.textDisabled("PRESETS");
 
-            if (ImGui.button("Rain", width, 28)) {
-                settings.gravity[0] = 500.0f;
-                settings.damping[0] = 0.15f;
-                settings.resetRequested = true;
-                settings.solar = false;
-            }
+                ImGui.spacing();
 
-            if (ImGui.button("Solar System", width, 28)) {
-                settings.solar = true;
+                if (ImGui.button("Zero Gravity", width, 28)) {
+                    settings.gravity[0] = 0.0f;
+                    settings.damping[0] = 0.0f;
+                    settings.resetRequested = true;
 
-                settings.orbitRequested = false;
-                settings.resetRequested = true;
+                }
 
-                paused = false;
-            }
+                if (ImGui.button("Rain", width, 28)) {
+                    settings.gravity[0] = 500.0f;
+                    settings.damping[0] = 0.15f;
+                    settings.resetRequested = true;
 
-            if (ImGui.button("Black Hole", width, 28)) {
-                settings.count[0] = 8000;
-                settings.size[0] = 2.0f;
-                settings.gravity[0] = 0.0f;
-                settings.damping[0] = 0.80f;
-                settings.mouseForce[0] = 5000.0f;
+                }
 
-                settings.color[0] = 0.75f;
-                settings.color[1] = 0.40f;
-                settings.color[2] = 1.0f;
+                if (ImGui.button("Black Hole", width, 28)) {
+                    settings.count[0] = 8000;
+                    settings.size[0] = 2.0f;
+                    settings.gravity[0] = 0.0f;
+                    settings.damping[0] = 0.80f;
+                    settings.mouseForce[0] = 5000.0f;
 
-                settings.brightness[0] = 0.75f;
+                    settings.color[0] = 0.75f;
+                    settings.color[1] = 0.40f;
+                    settings.color[2] = 1.0f;
 
-                settings.resetRequested = true;
-                settings.orbitRequested = true;
-                settings.solar = false;
+                    settings.brightness[0] = 0.75f;
 
-                paused = false;
-            }
+                    settings.resetRequested = true;
+                    settings.orbitRequested = true;
 
-            if (ImGui.button("Snowfall", width, 28)) {
-                settings.count[0] = 2500;
-                settings.size[0] = 3.0f;
-                settings.gravity[0] = 80.0f;
-                settings.damping[0] = 1.5f;
-                settings.mouseForce[0] = 500.0f;
 
-                settings.color[0] = 0.85f;
-                settings.color[1] = 0.93f;
-                settings.color[2] = 1.0f;
+                    paused = false;
+                }
 
-                settings.brightness[0] = 0.65f;
+                if (ImGui.button("Snowfall", width, 28)) {
+                    settings.count[0] = 2500;
+                    settings.size[0] = 3.0f;
+                    settings.gravity[0] = 80.0f;
+                    settings.damping[0] = 1.5f;
+                    settings.mouseForce[0] = 500.0f;
 
-                settings.resetRequested = true;
-                settings.orbitRequested = false;
-                settings.solar = false;
+                    settings.color[0] = 0.85f;
+                    settings.color[1] = 0.93f;
+                    settings.color[2] = 1.0f;
 
-                paused = false;
+                    settings.brightness[0] = 0.65f;
+
+                    settings.resetRequested = true;
+                    settings.orbitRequested = false;
+
+                    paused = false;
+                }
             }
 
             ImGui.spacing();
@@ -387,7 +410,7 @@ public class LabUI implements AutoCloseable {
             ImGui.separator();
             ImGui.spacing();
 
-            if (settings.solar) {
+            if (settings.isSolar()) {
                 ImGui.text("Bodies: " + settings.bodies);
                 if (ImGui.button(
                         "Start with " + settings.fragments + "##density"
@@ -582,7 +605,7 @@ public class LabUI implements AutoCloseable {
             ImGui.sameLine(390);
 
             ImGui.text(
-                    settings.solar
+                    settings.isSolar()
                             ? "Bodies " + settings.bodies
                             : "Particles " + settings.count[0]
             );
