@@ -12,6 +12,9 @@ public class ParticleSettings {
     };
     public final float[] brightness = {0.70f};
     public boolean orbitRequested;
+    public boolean solar;
+    public boolean guides = true;
+    public int bodies;
     public static final int MAX_PARTICLES = 100_000;
 
     public boolean resetRequested;
@@ -29,6 +32,9 @@ public class ParticleSettings {
         color[2] = 1.0f;
 
         brightness[0] = 0.70f;
+
+        solar = false;
+        guides = true;
 
         orbitRequested = false;
 

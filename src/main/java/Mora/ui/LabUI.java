@@ -19,7 +19,7 @@ public class LabUI implements AutoCloseable {
 
     private boolean contextCreated;
     private boolean glfwInitialized;
-    private boolean glInitialized ;
+    private boolean glInitialized;
 
     private boolean paused;
 
@@ -37,10 +37,10 @@ public class LabUI implements AutoCloseable {
 
     private static final int PANEL_FLAGS =
             ImGuiWindowFlags.NoTitleBar
-            | ImGuiWindowFlags.NoResize
-            | ImGuiWindowFlags.NoMove
-            | ImGuiWindowFlags.NoCollapse
-            | ImGuiWindowFlags.NoSavedSettings;
+                    | ImGuiWindowFlags.NoResize
+                    | ImGuiWindowFlags.NoMove
+                    | ImGuiWindowFlags.NoCollapse
+                    | ImGuiWindowFlags.NoSavedSettings;
 
     public void init(long windowHandle) {
         ImGui.createContext();
@@ -122,7 +122,11 @@ public class LabUI implements AutoCloseable {
 
             ImGui.textDisabled("WORKSPACE");
 
-            ImGui.text("Particle Sandbox");
+            ImGui.text(
+                    settings.solar
+                            ? "Solar System"
+                            : "Particle Sandbox"
+            );
 
             ImGui.spacing();
             ImGui.separator();
@@ -134,35 +138,28 @@ public class LabUI implements AutoCloseable {
 
             if (ImGui.button("Respawn", width, 28)) {
                 settings.resetRequested = true;
+                settings.solar = false;
             }
 
             if (ImGui.button("Zero Gravity", width, 28)) {
                 settings.gravity[0] = 0.0f;
                 settings.damping[0] = 0.0f;
                 settings.resetRequested = true;
+                settings.solar = false;
             }
 
             if (ImGui.button("Rain", width, 28)) {
                 settings.gravity[0] = 500.0f;
                 settings.damping[0] = 0.15f;
                 settings.resetRequested = true;
+                settings.solar = false;
             }
 
             if (ImGui.button("Solar System", width, 28)) {
-                settings.count[0] = 1500;
-                settings.size[0] = 3.0f;
-                settings.gravity[0] = 0.0f;
-                settings.damping[0] = 0.01f;
-                settings.mouseForce[0] = 3500.0f;
+                settings.solar = true;
 
-                settings.color[0] = 1.0f;
-                settings.color[1] = 0.78f;
-                settings.color[2] = 0.40f;
-
-                settings.brightness[0] = 0.85f;
-
+                settings.orbitRequested = false;
                 settings.resetRequested = true;
-                settings.orbitRequested = true;
 
                 paused = false;
             }
@@ -182,6 +179,7 @@ public class LabUI implements AutoCloseable {
 
                 settings.resetRequested = true;
                 settings.orbitRequested = true;
+                settings.solar = false;
 
                 paused = false;
             }
@@ -201,6 +199,7 @@ public class LabUI implements AutoCloseable {
 
                 settings.resetRequested = true;
                 settings.orbitRequested = false;
+                settings.solar = false;
 
                 paused = false;
             }
@@ -225,18 +224,12 @@ public class LabUI implements AutoCloseable {
 
         String description = switch (label) {
 
-            case "Particle count" ->
-                    "Number of active particless.";
-            case "Particle Size" ->
-                    "Controls particle diameter and collision distance.";
-            case "Gravity" ->
-                    "Positive values pull down. negative values pull up.";
-            case "Damping" ->
-                    "Controls how quickly particles lose momentum.";
-            case "Gravity well Strength" ->
-                    "Controls cursor attraction and repulsion strength.";
-            case "Brightness" ->
-                    "Adjusts particle color intensity.";
+            case "Particle count" -> "Number of active particless.";
+            case "Particle Size" -> "Controls particle diameter and collision distance.";
+            case "Gravity" -> "Positive values pull down. negative values pull up.";
+            case "Damping" -> "Controls how quickly particles lose momentum.";
+            case "Gravity well Strength" -> "Controls cursor attraction and repulsion strength.";
+            case "Brightness" -> "Adjusts particle color intensity.";
 
             default -> "";
         };
@@ -367,72 +360,102 @@ public class LabUI implements AutoCloseable {
             ImGui.separator();
             ImGui.spacing();
 
-            intParameter(
-                    "Particle count",
-                    settings.count,
-                    countInput,
-                    100,
-                    ParticleSettings.MAX_PARTICLES
-            );
+            if (settings.solar) {
+                ImGui.text("Bodies: " + settings.bodies);
 
-            floatParameter(
-                    "Particle size",
-                    settings.size,
-                    sizeInput,
-                    1.0f,
-                    12.0f
-            );
+                ImGui.spacing();
 
-            floatParameter(
-                    "Gravity",
-                    settings.gravity,
-                    gravityInput,
-                    -1000.0f,
-                    1000.0f
-            );
+                floatParameter(
+                        "Gravity well strength",
+                        settings.mouseForce,
+                        forceInput,
+                        0.0f,
+                        5000.0f
+                );
 
-            floatParameter(
-                    "Damping",
-                    settings.damping,
-                    dampingInput,
-                    0.0f,
-                    3.0f
-            );
+                ImGui.textDisabled("Mouse cap: 25% of Sun");
 
-            floatParameter(
-                    "Gravity well strength",
-                    settings.mouseForce,
-                    forceInput,
-                    0.0f,
-                    5000.0f
-            );
+                ImGui.spacing();
 
-            ImGui.spacing();
-            ImGui.separator();
-            ImGui.spacing();
+                if (ImGui.button(
+                        settings.guides
+                                ? "Hide paths"
+                                : "Show paths"
+                )) {
+                    settings.guides = !settings.guides;
+                }
 
-            ImGui.textDisabled("APPEARANCE");
-            ImGui.text("Particle colour");
+                ImGui.spacing();
+                ImGui.separator();
+            } else {
 
-            ImGui.setNextItemWidth(-1.0f);
+                intParameter(
+                        "Particle count",
+                        settings.count,
+                        countInput,
+                        100,
+                        ParticleSettings.MAX_PARTICLES
+                );
 
-            ImGui.colorEdit3(
-                    "##ParticleColor",
-                    settings.color
-            );
+                floatParameter(
+                        "Particle size",
+                        settings.size,
+                        sizeInput,
+                        1.0f,
+                        12.0f
+                );
 
-            floatParameter(
-                    "Brightness",
-                    settings.brightness,
-                    brightnessInput,
-                    0.05f,
-                    1.0f
-            );
+                floatParameter(
+                        "Gravity",
+                        settings.gravity,
+                        gravityInput,
+                        -1000.0f,
+                        1000.0f
+                );
 
-            ImGui.spacing();
-            ImGui.separator();
-            ImGui.spacing();
+                floatParameter(
+                        "Damping",
+                        settings.damping,
+                        dampingInput,
+                        0.0f,
+                        3.0f
+                );
 
+                floatParameter(
+                        "Gravity well strength",
+                        settings.mouseForce,
+                        forceInput,
+                        0.0f,
+                        5000.0f
+                );
+
+                ImGui.spacing();
+                ImGui.separator();
+                ImGui.spacing();
+
+                ImGui.textDisabled("APPEARANCE");
+                ImGui.text("Particle colour");
+
+                ImGui.setNextItemWidth(-1.0f);
+
+                ImGui.colorEdit3(
+                        "##ParticleColor",
+                        settings.color
+                );
+
+                floatParameter(
+                        "Brightness",
+                        settings.brightness,
+                        brightnessInput,
+                        0.05f,
+                        1.0f
+                );
+
+                ImGui.spacing();
+                ImGui.separator();
+                ImGui.spacing();
+
+            }
             float width = ImGui.getContentRegionAvailX();
 
             if (ImGui.button(
@@ -501,7 +524,11 @@ public class LabUI implements AutoCloseable {
 
             ImGui.sameLine(390);
 
-            ImGui.text("Particles " + settings.count[0]);
+            ImGui.text(
+                    settings.solar
+                            ? "Bodies " + settings.bodies
+                            : "Particles " + settings.count[0]
+            );
 
             ImGui.sameLine(570);
 

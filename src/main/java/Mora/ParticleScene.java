@@ -7,7 +7,7 @@ import Mora.ui.WorkspaceLayout;
 import static org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT;
 import static org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT;
 import static org.lwjgl.opengl.GL11.*;
-
+import Mora.simulation.SolarSystem;
 import java.util.Random;
 
 public class ParticleScene extends Scene {
@@ -19,6 +19,8 @@ public class ParticleScene extends Scene {
             new ParticleSettings();
 
     private WorkspaceLayout layout;
+    private SolarSystem solar;
+    private boolean inCanvas;
     private boolean sunOn;
     private boolean wasLeft;
     private boolean launch;
@@ -92,6 +94,30 @@ public class ParticleScene extends Scene {
 
         int width = layout.getViewportWidth();
         int height = layout.getViewportHeight();
+
+        if (solar != null) {
+            float sign = !inCanvas ? 0
+                    : push ? -1
+                    : sunOn ? 1 : 0;
+
+            float pull = sign * Math.clamp(
+                    settings.mouseForce[0] / 20000.0f,
+                    0.0f,
+                    0.25f
+            );
+
+            solar.update(
+                    dt,
+                    layout,
+                    sunX,
+                    sunY,
+                    pull
+            );
+
+            settings.bodies = solar.count();
+
+            return;
+        }
 
         float damping = (float) Math.exp(
                 -settings.damping[0] * dt
@@ -252,6 +278,7 @@ public class ParticleScene extends Scene {
                 && mx < layout.getViewportWidth()
                 && my >= 0
                 && my < layout.getViewportHeight();
+        inCanvas = inside;
 
         boolean left = MouseListener.mouseButtonDown(
                 GLFW_MOUSE_BUTTON_LEFT
@@ -284,9 +311,17 @@ public class ParticleScene extends Scene {
             launch = false;
             push = false;
 
-            resetParticles();
+            if (settings.solar) {
+                solar = new SolarSystem();
 
-            if (settings.orbitRequested) {
+                settings.bodies = solar.count();
+            } else {
+                solar = null;
+
+                resetParticles();
+            }
+
+            if (!settings.solar && settings.orbitRequested) {
                 sunX = layout.getViewportWidth() * 0.5f;
                 sunY = layout.getViewportHeight() * 0.5f;
 
@@ -333,6 +368,24 @@ public class ParticleScene extends Scene {
                 Math.max(0, clipRight - clipX),
                 Math.max(0, viewport[3] - clipY)
         );
+
+        if (solar != null) {
+            solar.draw(
+                    renderer,
+                    layout,
+                    width,
+                    height,
+                    settings.guides
+            );
+
+            if (inCanvas) {
+                drawGravityIndicator(width, height);
+            }
+
+            glDisable(GL_SCISSOR_TEST);
+
+            return;
+        }
 
         renderer.beginPoints(
                 width,
