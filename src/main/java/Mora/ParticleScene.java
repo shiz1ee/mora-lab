@@ -18,8 +18,13 @@ public class ParticleScene extends Scene {
             new ParticleSettings();
 
     private WorkspaceLayout layout;
-    private boolean mouseCaptured;
-    private static final float FORCE_RADIUS = 300.0f;
+    private boolean sunOn;
+    private boolean wasLeft;
+    private boolean launch;
+    private boolean push;
+
+    private float sunX;
+    private float sunY;
     private static final float MAX_SPEED = 1600.0f;
 
     private final float[] x = new float[PARTICLE_COUNT];
@@ -27,6 +32,8 @@ public class ParticleScene extends Scene {
 
     private final float[] vx = new float[PARTICLE_COUNT];
     private final float[] vy = new float[PARTICLE_COUNT];
+    private final int[] next = new int[PARTICLE_COUNT];
+    private int[] head = new int[0];
 
     private Renderer2D renderer;
 
@@ -50,7 +57,7 @@ public class ParticleScene extends Scene {
         int width = layout.getViewportWidth();
         int height = layout.getViewportHeight();
 
-        for (int i = 0; i < settings.count[0]; i++) {
+        for (int i = 0; i < PARTICLE_COUNT; i++) {
 
             x[i] = random.nextFloat() * width;
             y[i] = random.nextFloat() * height;
@@ -84,60 +91,33 @@ public class ParticleScene extends Scene {
         int width = layout.getViewportWidth();
         int height = layout.getViewportHeight();
 
-        float mouseX = MouseListener.getX()
-                - layout.getLeftWidth();
-
-        float mouseY = MouseListener.getY();
-
-        boolean insideViewport =
-                mouseX >= 0 && mouseX < width
-                && mouseY >= 0 && mouseY < height;
-
-        boolean attract = MouseListener.mouseButtonDown(
-                GLFW_MOUSE_BUTTON_LEFT
-        );
-
-        boolean repel = MouseListener.mouseButtonDown(
-                GLFW_MOUSE_BUTTON_RIGHT
-        );
-
-        float force = 0.0f;
-
-        if (insideViewport && !mouseCaptured) {
-            if (attract && !repel) {
-                force = settings.mouseForce[0];
-            } else if (repel && !attract) {
-                force = -settings.mouseForce[0];
-            }
-        }
-
         float damping = (float) Math.exp(
                 -settings.damping[0] * dt
         );
 
-        float radiusSquared = FORCE_RADIUS * FORCE_RADIUS;
+        float force = settings.mouseForce[0] * 100.0f;
 
         for (int i = 0; i < settings.count[0]; i++) {
-            if (force != 0.0f) {
-                float dx = mouseX - x[i];
-                float dy = mouseY - y[i];
+            if ((sunOn || push) && force > 0) {
+                float dx = sunX - x[i];
+                float dy = sunY - y[i];
 
                 float distanceSquared = dx * dx + dy * dy;
 
-                if (distanceSquared > 1.0f
-                        && distanceSquared < radiusSquared) {
+                float k = force / (distanceSquared + 6400.0f);
 
-                    float distance =
-                            (float) Math.sqrt(distanceSquared);
+                if (launch && !push) {
+                    float orbit = (float) Math.sqrt(k)
+                            * (0.45f + 0.05f * (i % 11));
 
-                    float falloff =
-                            1.0f - distance / FORCE_RADIUS;
-
-                    float strength = force * falloff * dt;
-
-                    vx[i] += dx / distance * strength;
-                    vy[i] += dy / distance * strength;
+                    vx[i] = vx[i] * 0.4f - dy * orbit;
+                    vy[i] = vy[i] * 0.4f + dx * orbit;
                 }
+
+                float pull = (push ? -k : k) * dt;
+
+                vx[i] += dx * pull;
+                vy[i] += dy * pull;
             }
 
             vy[i] += settings.gravity[0] * dt;
@@ -177,6 +157,77 @@ public class ParticleScene extends Scene {
                 vy[i] = -Math.abs(vy[i]);
             }
         }
+
+        launch = false;
+
+        collide(width, height);
+    }
+
+    private void collide(int width, int height) {
+        float size = settings.size[0];
+
+        int cell = Math.max(
+                6,
+                (int) Math.ceil(size)
+        );
+
+        int cols = width / cell + 3;
+        int rows = height / cell + 3;
+
+        if (head.length < cols * rows) {
+            head = new int[cols * rows];
+        }
+
+        java.util.Arrays.fill(
+                head,
+                0,
+                cols * rows,
+                -1
+        );
+
+        for (int i = 0; i < settings.count[0]; i++) {
+            int bin = (1 + (int) y[i] / cell) * cols
+                    + 1 + (int) x[i] / cell;
+
+            for (int row = -1; row <= 1; row++) {
+                for (int col = -1; col <= 1; col++) {
+                    int j = head[bin + row * cols + col];
+
+                    for (int n = 0;
+                        j >= 0 && n < 8;
+                        n++, j = next[j]) {
+                        float dx = x[i] - x[i];
+                        float dy = y[i] - y[i];
+
+                        float d2 = dx * dx + dy * dy;
+
+                        if (d2 >= size * size
+                                || d2 < 0.0001f) {
+                            continue;
+                        }
+
+                        float dot =
+                                (vx[i] - vx[j]) * dx
+                                + (vy[i] - vy[j]) * dy;
+
+                        if (dot >= 0) {
+                            continue;
+                        }
+
+                        float impulse = 0.98f * dot / d2;
+
+                        vx[i] -= impulse * dx;
+                        vy[i] -= impulse * dy;
+
+                        vx[j] += impulse * dx;
+                        vy[j] += impulse * dy;
+                    }
+                }
+            }
+
+            next[i] = head[bin];
+            head[bin] = i;
+        }
     }
 
     @Override
@@ -189,7 +240,36 @@ public class ParticleScene extends Scene {
 
         layout = ui.getLayout();
 
-        mouseCaptured = ui.wantsMouse();
+        float mx = MouseListener.getX()
+                - layout.getLeftWidth();
+
+        float my = MouseListener.getY();
+
+        boolean inside = !ui.wantsMouse()
+                && mx >= 0
+                && mx < layout.getViewportWidth()
+                && my >= 0
+                && my < layout.getViewportHeight();
+
+        boolean left = MouseListener.mouseButtonDown(
+                GLFW_MOUSE_BUTTON_LEFT
+        );
+
+        if (inside && left && !wasLeft) {
+            sunOn = !sunOn;
+            launch = sunOn;
+        }
+
+        wasLeft = left;
+
+        push = inside && MouseListener.mouseButtonDown(
+                GLFW_MOUSE_BUTTON_RIGHT
+        );
+
+        if (inside) {
+            sunX = mx;
+            sunY = my;
+        }
 
         settings.count[0] = Math.max(
                 100,
@@ -197,6 +277,11 @@ public class ParticleScene extends Scene {
         );
 
         if (settings.resetRequested) {
+
+            sunOn = false;
+            launch = false;
+            push = false;
+
             resetParticles();
             settings.resetRequested = false;
         } else if (
@@ -218,14 +303,22 @@ public class ParticleScene extends Scene {
                 settings.size[0]
         );
 
-        for (int i = 0; i < PARTICLE_COUNT; i++) {
+        float light = 0.70f * Math.min(
+                1.0f,
+                3.0f / settings.size[0]
+        );
+
+        for (int i = 0; i < settings.count[0]; i++) {
             float t = (i % 100) / 99.0f;
 
             renderer.drawPoint(
-                    x[i] + layout.getLeftWidth(), y[i],
-                    0.35f + t * 0.35f,
-                    0.80f - t * 0.30f,
-                    1.0f,
+                    x[i] + layout.getLeftWidth(),
+                    y[i],
+
+                    (0.35f + t * 0.35f) * light,
+                    (0.80f - t * 0.30f) * light,
+                    light,
+
                     1.0f
             );
         }

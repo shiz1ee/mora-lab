@@ -5,6 +5,9 @@ import imgui.gl3.ImGuiImplGl3;
 import imgui.glfw.ImGuiImplGlfw;
 import Mora.Window;
 import Mora.simulation.ParticleSettings;
+import imgui.flag.ImGuiInputTextFlags;
+import imgui.type.ImFloat;
+import imgui.type.ImInt;
 
 import imgui.flag.ImGuiWindowFlags;
 import imgui.flag.ImGuiCol;
@@ -19,6 +22,14 @@ public class LabUI implements AutoCloseable {
     private boolean glInitialized ;
 
     private boolean paused;
+
+    private final ImInt countInput = new ImInt();
+    private final ImFloat sizeInput = new ImFloat();
+    private final ImFloat gravityInput = new ImFloat();
+    private final ImFloat dampingInput = new ImFloat();
+    private final ImFloat forceInput = new ImFloat();
+
+    private static final float INPUT_WIDTH = 80.0f;
 
     private final WorkspaceLayout layout =
             new WorkspaceLayout();
@@ -120,8 +131,8 @@ public class LabUI implements AutoCloseable {
 
             float width = ImGui.getContentRegionAvailX();
 
-            if (ImGui.button("Default", width, 28)) {
-                settings.resetDefaults();
+            if (ImGui.button("Respawn", width, 28)) {
+                settings.resetRequested = true;
             }
 
             if (ImGui.button("Zero Gravity", width, 28)) {
@@ -142,11 +153,110 @@ public class LabUI implements AutoCloseable {
 
             ImGui.textDisabled("CONTROLS");
 
-            ImGui.text("LMB Attract");
-            ImGui.text("RMB Repel");
+            ImGui.text("LMB Toggle pull");
+            ImGui.text("RMB Hold repel");
         }
 
         ImGui.end();
+    }
+
+    private void floatParameter(
+            String label,
+            float[] value,
+            ImFloat input,
+            float min,
+            float max
+    ) {
+        ImGui.pushID(label);
+        ImGui.text(label);
+
+        float available = ImGui.getContentRegionAvailX();
+
+        ImGui.setNextItemWidth(
+                Math.max(40.0f, available - INPUT_WIDTH - 8.0f)
+        );
+
+        ImGui.sliderFloat(
+                "##Slider",
+                value,
+                min,
+                max,
+                ""
+        );
+
+        ImGui.sameLine();
+
+        input.set(value[0]);
+
+        ImGui.setNextItemWidth(INPUT_WIDTH);
+
+        if (ImGui.inputFloat(
+                "##Value",
+                input,
+                0.0f,
+                0.0f,
+                "%.3f",
+                ImGuiInputTextFlags.AutoSelectAll
+        )) {
+            float number = input.get();
+
+            if (Float.isFinite(number)) {
+                value[0] = Math.max(
+                        min,
+                        Math.min(number, max)
+                );
+            }
+        }
+
+        ImGui.popID();
+    }
+
+    private void intParameter(
+            String label,
+            int[] value,
+            ImInt input,
+            int min,
+            int max
+    ) {
+        ImGui.pushID(label);
+
+        ImGui.text(label);
+
+        float available = ImGui.getContentRegionAvailX();
+
+        ImGui.setNextItemWidth(
+                Math.max(40.0f, available - INPUT_WIDTH - 8.0f)
+        );
+
+        ImGui.sliderInt(
+                "##Slider",
+                value,
+                min,
+                max,
+                ""
+        );
+
+        ImGui.sameLine();
+
+        input.set(value[0]);
+
+        ImGui.setNextItemWidth(INPUT_WIDTH);
+
+        if (ImGui.inputInt(
+                "##Value",
+                input,
+                0,
+                0,
+                ImGuiInputTextFlags.AutoSelectAll
+        )) {
+
+            value[0] = Math.max(
+                    min,
+                    Math.min(input.get(), max)
+            );
+        }
+
+        ImGui.popID();
     }
 
     private void drawParameters(
@@ -169,57 +279,42 @@ public class LabUI implements AutoCloseable {
             ImGui.separator();
             ImGui.spacing();
 
-            ImGui.text("Particle count");
-
-            ImGui.setNextItemWidth(-1.0f);
-
-            ImGui.sliderInt(
-                    "##Count",
+            intParameter(
+                    "Particle count",
                     settings.count,
+                    countInput,
                     100,
                     ParticleSettings.MAX_PARTICLES
             );
 
-            ImGui.text("Particle size");
-
-            ImGui.setNextItemWidth(-1.0f);
-
-            ImGui.sliderFloat(
-                    "##Size",
+            floatParameter(
+                    "Particle size",
                     settings.size,
+                    sizeInput,
                     1.0f,
                     12.0f
             );
 
-            ImGui.text("Gravity");
-
-            ImGui.setNextItemWidth(-1.0f);
-
-            ImGui.sliderFloat(
-                    "##Gravity",
+            floatParameter(
+                    "Gravity",
                     settings.gravity,
+                    gravityInput,
                     -1000.0f,
                     1000.0f
             );
 
-            ImGui.text("Damping");
-
-            ImGui.setNextItemWidth(-1.0f);
-
-            ImGui.sliderFloat(
-                    "##Damping",
+            floatParameter(
+                    "Damping",
                     settings.damping,
+                    dampingInput,
                     0.0f,
                     3.0f
             );
 
-            ImGui.text("Mouse force");
-
-            ImGui.setNextItemWidth(-1.0f);
-
-            ImGui.sliderFloat(
-                    "##Force",
+            floatParameter(
+                    "Gravity well strength",
                     settings.mouseForce,
+                    forceInput,
                     0.0f,
                     5000.0f
             );
@@ -239,7 +334,8 @@ public class LabUI implements AutoCloseable {
             }
 
             if (ImGui.button("Reset", width, 30)) {
-                settings.resetRequested = true;
+                settings.resetDefaults();
+                paused = false;
             }
         }
 
