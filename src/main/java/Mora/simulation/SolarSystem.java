@@ -185,7 +185,7 @@ public class SolarSystem {
                 double n = sqrt(MU / pow(A[i], 3));
 
                 double w = group.size() == 1
-                        ? 1.55 * n + 0.08
+                        ? max(0.85, 1.55 * n + 0.08)
                         : 2.6 * n + 0.32;
 
                 for (Rock b : group) {
@@ -203,12 +203,24 @@ public class SolarSystem {
 
                     double d = hypot(dx, dy);
 
-                    double mouse = pull * sun * (dist / r)
-                            / (max(d, 8)
-                            * (1 + d * d / 22500));
+                    double falloff = max(
+                            0.0,
+                            1.0 - d * d / (180.0 * 180.0)
+                    );
 
-                    double ax = -sun * b.x / r + dx * mouse;
-                    double ay = -sun * b.y / r + dy * mouse;
+                    double field = pull * falloff * falloff;
+
+                    double mouse = 320.0 * field / max(d, 32.0);
+
+                    double drag = 2.5 * max(0.0, field);
+
+                    double ax = -sun * b.x / r
+                            + dx * mouse
+                            - drag * b.vx;
+
+                    double ay = -sun * b.y / r
+                            + dy * mouse
+                            - drag * b.vy;
 
                     if (age < 0) {
                         b.phase = IEEEremainder(
@@ -218,17 +230,8 @@ public class SolarSystem {
                     } else {
                         target(i, b.phase);
 
-                        double influence = min(
-                                1.0,
-                                abs(pull) / 0.80
-                        ) * max(
-                                0.0,
-                                1.0 - d / 200.0
-                        );
-
                         double k = w * blend
-                                * (1.0 - 0.65 * influence);
-
+                                * (1.0 - 0.45 * abs(field));
                         ax += k * k * (tx - b.x)
                                 + 1.6 * k * (tvx - b.vx);
 

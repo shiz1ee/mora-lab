@@ -411,7 +411,7 @@ public class LabUI implements AutoCloseable {
                         5000.0f
                 );
 
-                ImGui.textDisabled("Mouse cap: 80% of Sun");
+                ImGui.textDisabled("Local gravity field");
 
                 ImGui.spacing();
 
