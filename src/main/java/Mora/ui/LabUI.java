@@ -8,6 +8,8 @@ import Mora.simulation.ParticleSettings;
 import imgui.flag.ImGuiInputTextFlags;
 import imgui.type.ImFloat;
 import imgui.type.ImInt;
+import Mora.KeyListener;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_P;
 
 import imgui.flag.ImGuiWindowFlags;
 import imgui.flag.ImGuiCol;
@@ -22,6 +24,7 @@ public class LabUI implements AutoCloseable {
     private boolean glInitialized;
 
     private boolean paused;
+    private boolean wasPausePressed;
 
     private final ImInt countInput = new ImInt();
     private final ImFloat sizeInput = new ImFloat();
@@ -84,7 +87,22 @@ public class LabUI implements AutoCloseable {
         return paused;
     }
 
+    private void handleShortcuts() {
+        boolean pausePressed =
+                KeyListener.isKeyPressed(GLFW_KEY_P);
+
+        if (pausePressed
+                && !wasPausePressed
+                && !wantsKeyboard()) {
+
+            paused = !paused;
+        }
+
+        wasPausePressed = pausePressed;
+    }
+
     public void drawWorkspace(ParticleSettings settings) {
+        handleShortcuts();
 
         int width = Window.get().getWidth();
         int height = Window.get().getHeight();
@@ -220,6 +238,7 @@ public class LabUI implements AutoCloseable {
 
             ImGui.text("LMB Toggle pull");
             ImGui.text("RMB Hold repel");
+            ImGui.text("P   Pause / Resume");
         }
 
         ImGui.end();
