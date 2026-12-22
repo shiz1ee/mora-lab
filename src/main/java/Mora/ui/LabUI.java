@@ -9,7 +9,10 @@ import imgui.flag.ImGuiInputTextFlags;
 import imgui.type.ImFloat;
 import imgui.type.ImInt;
 import Mora.KeyListener;
+
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_P;
+
+import Mora.simulation.GameOfLife;
 
 import imgui.flag.ImGuiWindowFlags;
 import imgui.flag.ImGuiCol;
@@ -28,6 +31,7 @@ public class LabUI implements AutoCloseable {
     private boolean wasPausePressed;
 
     private final ImInt countInput = new ImInt();
+    private final ImInt rateInput = new ImInt();
     private final ImFloat sizeInput = new ImFloat();
     private final ImFloat gravityInput = new ImFloat();
     private final ImFloat dampingInput = new ImFloat();
@@ -148,13 +152,50 @@ public class LabUI implements AutoCloseable {
             )) {
                 if (!active) {
                     settings.switchMode(mode);
-                    paused = false;
+                    paused = settings.isLife();
                 }
             }
 
             if (active) {
                 ImGui.popStyleColor();
             }
+        }
+    }
+
+    private void drawLifePresets(
+            GameOfLife g,
+            float width
+    ) {
+        ImGui.textDisabled("PATTERNS");
+
+        if (ImGui.button("Glider", width, 28)) {
+            g.load(".#.", "..#", "###");
+            paused = true;
+        }
+
+        if (ImGui.button("Blinker", width, 28)) {
+            g.load("###");
+            paused = true;
+        }
+
+        if (ImGui.button("Pulsar", width, 28)) {
+            g.pulsar();
+            paused = true;
+        }
+
+        if (ImGui.button("Gosper gun", width, 28)) {
+            g.gun();
+            paused = true;
+        }
+
+        if (ImGui.button("Randomize", width, 28)) {
+            g.randomize();
+            paused = true;
+        }
+
+        if (ImGui.button("Clear", width, 28)) {
+            g.clear();
+            paused = true;
         }
     }
 
@@ -186,7 +227,10 @@ public class LabUI implements AutoCloseable {
 
             float width = ImGui.getContentRegionAvailX();
 
-            if (ImGui.button("Respawn", width, 28)) {
+            if (settings.isLife()) {
+                drawLifePresets(settings.life, width);
+
+            } else if (ImGui.button("Respawn", width, 28)) {
                 settings.resetRequested = true;
                 paused = false;
             }
@@ -259,8 +303,17 @@ public class LabUI implements AutoCloseable {
 
             ImGui.textDisabled("CONTROLS");
 
-            ImGui.text("LMB Toggle pull");
-            ImGui.text("RMB Hold repel");
+            ImGui.text(
+                    settings.isLife()
+                            ? "LMB Draw"
+                            : "LMB Toggle pull"
+            );
+            ImGui.text(
+                    settings.isLife()
+                            ? "RMB Erase"
+                            : "RMB Hold repel"
+            );
+
             ImGui.text("P   Pause / Resume");
         }
 
@@ -410,7 +463,31 @@ public class LabUI implements AutoCloseable {
             ImGui.separator();
             ImGui.spacing();
 
-            if (settings.isSolar()) {
+            if (settings.isLife()) {
+                GameOfLife g = settings.life;
+
+                intParameter(
+                        "Generations / sec",
+                        g.rate,
+                        rateInput,
+                        1,
+                        60
+                );
+
+                if (ImGui.button(
+                        "Step once",
+                        ImGui.getContentRegionAvailX(),
+                        30
+                )) {
+                    paused = true;
+                    g.step();
+                }
+
+                ImGui.text("Generation " + g.generation());
+                ImGui.text("Live cells " + g.population());
+
+                ImGui.separator();
+            } else if (settings.isSolar()) {
                 ImGui.text("Bodies: " + settings.bodies);
                 if (ImGui.button(
                         "Start with " + settings.fragments + "##density"
@@ -547,8 +624,16 @@ public class LabUI implements AutoCloseable {
             }
 
             if (ImGui.button("Reset", width, 30)) {
-                settings.resetDefaults();
-                paused = false;
+
+                if (settings.isLife()) {
+                    settings.life.rate[0] = 10;
+                    settings.life.gun();
+
+                    paused = true;
+                } else {
+                    settings.resetDefaults();
+                    paused = false;
+                }
             }
         }
 
@@ -605,9 +690,16 @@ public class LabUI implements AutoCloseable {
             ImGui.sameLine(390);
 
             ImGui.text(
-                    settings.isSolar()
-                            ? "Bodies " + settings.bodies
-                            : "Particles " + settings.count[0]
+                    switch (settings.mode) {
+                        case LIFE ->
+                                "Cells " + settings.life.population();
+
+                        case SOLAR_SYSTEM ->
+                                "Bodies " + settings.bodies;
+
+                        case PARTICLE_SANDBOX ->
+                                "Particles " + settings.count[0];
+                    }
             );
 
             ImGui.sameLine(570);

@@ -92,6 +92,11 @@ public class ParticleScene extends Scene {
     @Override
     public void update(float dt) {
 
+        if (settings.isLife()) {
+            settings.life.update(dt);
+            return;
+        }
+
         int width = layout.getViewportWidth();
         int height = layout.getViewportHeight();
 
@@ -285,6 +290,26 @@ public class ParticleScene extends Scene {
                 GLFW_MOUSE_BUTTON_LEFT
         );
 
+        if (settings.isLife()) {
+            solar = null;
+            settings.resetRequested = false;
+
+            wasLeft = left;
+
+            boolean right = MouseListener.mouseButtonDown(
+                    GLFW_MOUSE_BUTTON_RIGHT
+            );
+
+            settings.life.paint(
+                    layout,
+                    mx,
+                    my,
+                    inside && left,
+                    inside && right
+            );
+            return;
+        }
+
         if (inside && left && !wasLeft) {
             sunOn = !sunOn;
             launch = sunOn;
@@ -372,6 +397,19 @@ public class ParticleScene extends Scene {
                 Math.max(0, clipRight - clipX),
                 Math.max(0, viewport[3] - clipY)
         );
+
+        if (settings.isLife()) {
+            settings.life.draw(
+                    renderer,
+                    layout,
+                    width,
+                    height
+            );
+
+            glDisable(GL_SCISSOR_TEST);
+
+            return;
+        }
 
         if (solar != null) {
             solar.draw(

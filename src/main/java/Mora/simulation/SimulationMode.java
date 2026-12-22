@@ -3,7 +3,8 @@ package Mora.simulation;
 public enum SimulationMode {
 
     PARTICLE_SANDBOX("Particle Sandbox"),
-    SOLAR_SYSTEM("Solar System");
+    SOLAR_SYSTEM("Solar System"),
+    LIFE("Game of Life");
 
     private final String displayName;
 

@@ -23,6 +23,12 @@ public class ParticleSettings {
 
     public boolean resetRequested;
 
+    public final GameOfLife life = new GameOfLife();
+
+    public boolean isLife() {
+        return mode == SimulationMode.LIFE;
+    }
+
     public boolean isSolar() {
         return mode == SimulationMode.SOLAR_SYSTEM;
     }
