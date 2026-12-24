@@ -10,6 +10,9 @@ import imgui.type.ImFloat;
 import imgui.type.ImInt;
 import Mora.KeyListener;
 
+import java.io.IOException;
+import java.io.InputStream;
+
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_P;
 
 import Mora.simulation.GameOfLife;
@@ -39,6 +42,7 @@ public class LabUI implements AutoCloseable {
     private final ImFloat brightnessInput = new ImFloat();
 
     private static final float INPUT_WIDTH = 80.0f;
+    private static final float BUTTON_HEIGHT = 30.0f;
 
     private final WorkspaceLayout layout =
             new WorkspaceLayout();
@@ -58,6 +62,7 @@ public class LabUI implements AutoCloseable {
 
         ImGui.styleColorsDark();
         applyTheme();
+        loadFont();
 
         glfwInitialized = glfw.init(windowHandle, true);
 
@@ -74,6 +79,22 @@ public class LabUI implements AutoCloseable {
             throw new IllegalStateException(
                     "Failed to initialize ImGui OpenGL"
             );
+        }
+    }
+
+    private void loadFont() {
+        try (InputStream in = LabUI.class.getResourceAsStream(
+                "/fonts/Inter-Regular.ttf")) {
+
+            if (in == null) {
+                throw new IllegalStateException("Font file not found");
+            }
+
+            ImGui.getIO().getFonts()
+                    .addFontFromMemoryTTF(in.readAllBytes(), 16.0f);
+
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not read font", e);
         }
     }
 
@@ -168,32 +189,32 @@ public class LabUI implements AutoCloseable {
     ) {
         ImGui.textDisabled("PATTERNS");
 
-        if (ImGui.button("Glider", width, 28)) {
+        if (ImGui.button("Glider", width, BUTTON_HEIGHT)) {
             g.load(".#.", "..#", "###");
             paused = true;
         }
 
-        if (ImGui.button("Blinker", width, 28)) {
+        if (ImGui.button("Blinker", width, BUTTON_HEIGHT)) {
             g.load("###");
             paused = true;
         }
 
-        if (ImGui.button("Pulsar", width, 28)) {
+        if (ImGui.button("Pulsar", width, BUTTON_HEIGHT)) {
             g.pulsar();
             paused = true;
         }
 
-        if (ImGui.button("Gosper gun", width, 28)) {
+        if (ImGui.button("Gosper gun", width, BUTTON_HEIGHT)) {
             g.gun();
             paused = true;
         }
 
-        if (ImGui.button("Randomize", width, 28)) {
+        if (ImGui.button("Randomize", width, BUTTON_HEIGHT)) {
             g.randomize();
             paused = true;
         }
 
-        if (ImGui.button("Clear", width, 28)) {
+        if (ImGui.button("Clear", width, BUTTON_HEIGHT)) {
             g.clear();
             paused = true;
         }
@@ -230,7 +251,7 @@ public class LabUI implements AutoCloseable {
             if (settings.isLife()) {
                 drawLifePresets(settings.life, width);
 
-            } else if (ImGui.button("Respawn", width, 28)) {
+            } else if (ImGui.button("Respawn", width, BUTTON_HEIGHT)) {
                 settings.resetRequested = true;
                 paused = false;
             }
@@ -243,21 +264,21 @@ public class LabUI implements AutoCloseable {
 
                 ImGui.spacing();
 
-                if (ImGui.button("Zero Gravity", width, 28)) {
+                if (ImGui.button("Zero Gravity", width, BUTTON_HEIGHT)) {
                     settings.gravity[0] = 0.0f;
                     settings.damping[0] = 0.0f;
                     settings.resetRequested = true;
 
                 }
 
-                if (ImGui.button("Rain", width, 28)) {
+                if (ImGui.button("Rain", width, BUTTON_HEIGHT)) {
                     settings.gravity[0] = 500.0f;
                     settings.damping[0] = 0.15f;
                     settings.resetRequested = true;
 
                 }
 
-                if (ImGui.button("Black Hole", width, 28)) {
+                if (ImGui.button("Black Hole", width, BUTTON_HEIGHT)) {
                     settings.count[0] = 8000;
                     settings.size[0] = 2.0f;
                     settings.gravity[0] = 0.0f;
@@ -277,7 +298,7 @@ public class LabUI implements AutoCloseable {
                     paused = false;
                 }
 
-                if (ImGui.button("Snowfall", width, 28)) {
+                if (ImGui.button("Snowfall", width, BUTTON_HEIGHT)) {
                     settings.count[0] = 2500;
                     settings.size[0] = 3.0f;
                     settings.gravity[0] = 80.0f;
@@ -490,7 +511,7 @@ public class LabUI implements AutoCloseable {
             } else if (settings.isSolar()) {
                 ImGui.text("Bodies: " + settings.bodies);
                 if (ImGui.button(
-                        "Start with " + settings.fragments + "##density"
+                        "Start with " + settings.fragments + "##density", ImGui.getContentRegionAvailX(), BUTTON_HEIGHT
                 )) {
                     settings.fragments = switch (settings.fragments) {
                         case 1024 -> 4096;
@@ -511,7 +532,7 @@ public class LabUI implements AutoCloseable {
                 ImGui.spacing();
 
                 if (ImGui.button(
-                        "Speed " + settings.speed + "x##rate"
+                        "Speed " + settings.speed + "x##rate", ImGui.getContentRegionAvailX(), BUTTON_HEIGHT
                 )) {
                     settings.speed = settings.speed == 2.0f
                             ? 0.5f
@@ -537,7 +558,7 @@ public class LabUI implements AutoCloseable {
                 if (ImGui.button(
                         settings.guides
                                 ? "Hide paths"
-                                : "Show paths"
+                                : "Show paths", ImGui.getContentRegionAvailX(), BUTTON_HEIGHT
                 )) {
                     settings.guides = !settings.guides;
                 }
@@ -623,7 +644,7 @@ public class LabUI implements AutoCloseable {
                 paused = !paused;
             }
 
-            if (ImGui.button("Reset", width, 30)) {
+            if (ImGui.button("Reset", width, BUTTON_HEIGHT)) {
 
                 if (settings.isLife()) {
                     settings.life.rate[0] = 10;
@@ -747,9 +768,9 @@ public class LabUI implements AutoCloseable {
         style.setWindowBorderSize(1.0f);
         style.setFrameBorderSize(0.0f);
 
-        style.setWindowPadding(12.0f, 8.0f);
-        style.setFramePadding(8.0f, 5.0f);
-        style.setItemSpacing(8.0f, 8.0f);
+        style.setWindowPadding(14.0f, 8.0f);
+        style.setFramePadding(8.0f, 6.0f);
+        style.setItemSpacing(8.0f, 7.0f);
 
         style.setColor(
                 ImGuiCol.WindowBg,
