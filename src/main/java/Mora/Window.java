@@ -19,6 +19,7 @@ public class Window {
     private int width, height;
     private String title;
     private boolean vsync = true;
+    private int refreshRate = 60;
     private long glfwWindow;
 
     public float r, g, b, a;
@@ -122,6 +123,11 @@ public class Window {
         glfwMakeContextCurrent(glfwWindow);
         //enable vsync
         glfwSwapInterval(1);
+
+        GLFWVidMode mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
+        if (mode != null) {
+            refreshRate = mode.refreshRate();
+        }
 
         //make window visible
         glfwShowWindow(glfwWindow);
@@ -232,15 +238,14 @@ public class Window {
 
             MouseListener.endFrame();
 
-            if (!vsync) {
-                double remaining = 1.0 / 120 - (Time.getTime() - currentTime);
+            double targetFps = vsync ? refreshRate : 120;
+            double remaining = 1.0 / targetFps - (Time.getTime() - currentTime);
 
-                if (remaining > 0) {
-                    try {
-                        Thread.sleep((long) (remaining * 1000));
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                    }
+            if (remaining > 0) {
+                try {
+                    Thread.sleep((long) (remaining * 1000));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
                 }
             }
         }
