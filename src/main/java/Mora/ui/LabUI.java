@@ -483,6 +483,10 @@ public class LabUI implements AutoCloseable {
 
             ImGui.separator();
             ImGui.spacing();
+            ImGui.pushStyleColor(ImGuiCol.Text, 0.48f, 0.55f, 0.65f, 1.0f);
+            ImGui.textWrapped(settings.mode.getDescription());
+            ImGui.popStyleColor();
+            ImGui.spacing();
 
             if (settings.isLife()) {
                 GameOfLife g = settings.life;
