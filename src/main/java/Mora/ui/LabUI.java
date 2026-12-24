@@ -229,10 +229,12 @@ public class LabUI implements AutoCloseable {
         );
 
         if (ImGui.begin("##Sidebar", PANEL_FLAGS)) {
+            ImGui.pushFont(ImGui.getFont(), 24.0f);
             ImGui.textColored(
                     0.50f, 0.75f, 1.0f, 1.0f,
                     "MORA LAB"
             );
+            ImGui.popFont();
 
             ImGui.textDisabled("Simulation Lab");
 
