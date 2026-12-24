@@ -664,6 +664,11 @@ public class LabUI implements AutoCloseable {
             }
         }
 
+        ImGui.spacing();
+        if (ImGui.checkbox("Vsync", Window.get().isVsync())) {
+            Window.get().setVsync(!Window.get().isVsync());
+        }
+
         ImGui.end();
     }
 

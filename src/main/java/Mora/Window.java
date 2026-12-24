@@ -18,6 +18,7 @@ import static org.lwjgl.system.MemoryUtil.*;
 public class Window {
     private int width, height;
     private String title;
+    private boolean vsync = true;
     private long glfwWindow;
 
     public float r, g, b, a;
@@ -230,8 +231,29 @@ public class Window {
             glfwSwapBuffers(glfwWindow);
 
             MouseListener.endFrame();
+
+            if (!vsync) {
+                double remaining = 1.0 / 120 - (Time.getTime() - currentTime);
+
+                if (remaining > 0) {
+                    try {
+                        Thread.sleep((long) (remaining * 1000));
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+            }
         }
 
+    }
+
+    public boolean isVsync() {
+        return vsync;
+    }
+
+    public void setVsync(boolean enabled) {
+        vsync = enabled;
+        glfwSwapInterval(enabled ? 1 : 0);
     }
 
     public int getWidth() {
