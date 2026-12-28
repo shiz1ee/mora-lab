@@ -8,6 +8,9 @@ A desktop simulation lab built with Java, LWJGL, OpenGL 3.3 and Dear ImGui.
 
 ![Game of life](screenshots/life.png)
 
+# Zine 
+![Zine](zine/Zine.png)
+
 ## Simulations
 
 - **Particle Sandbox:** gravity, damping, and a cursor gravity well and presets.
